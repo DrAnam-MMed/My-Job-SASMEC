@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Job SASMEC</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#00918e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Job">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, institutional, quietly premium — a SASMEC @IIUM staff tool
+   IDEA: the hospital's own duty pass — turquoise band, gold rule, slab-serif numerals
+   PICTURE: tomorrow's pass: large code tile, time pair set in Rokkitt, team as name tags
+   COLOUR/TYPE: IIUM turquoise #00918e, gold #d59f0f, white; Rokkitt (Rockwell-like) + Figtree
+   LAYOUT: one column; turquoise hero with 8-point star lattice, pass overlapping it, tools below */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7f7,#061c1c);--paper:light-dark(#fff,#0c2a2a);--ink:light-dark(#0d2121,#e6f2f1);--mut:light-dark(#587070,#93b3b1);--line:light-dark(#e1eaea,#16403f);--tq:#00918e;--tqd:#006c6a;--gold:#d59f0f;--goldl:light-dark(#fbf3dc,#2e2610);--warn:#b4232f;--chip:light-dark(#eef6f6,#123534)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 56px}
+button,input,select{font:inherit;font-size:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;text-decoration:none;font-weight:600;transition:transform .15s,box-shadow .15s}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--tq);border-color:var(--tq);color:#fff;box-shadow:0 6px 16px rgba(0,145,142,.28)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#241a00;box-shadow:0 6px 16px rgba(213,159,15,.28)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{width:100%;min-height:46px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+label{display:block;font-weight:600;margin:16px 0 6px;font-size:15px}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:16px;box-shadow:0 1px 2px rgba(0,60,58,.04)}
+h2{font:700 24px/1.1 Rokkitt,Georgia,serif;margin:0 0 6px;letter-spacing:.2px}
+h2::after{content:"";display:block;width:36px;height:3px;background:var(--gold);border-radius:2px;margin-top:8px}
+.err{color:var(--warn);font-weight:600}.ok{color:var(--tqd);font-weight:600}
+</style>
+</head>
+<body>
+
+<style>
+header{app-region:drag;-webkit-app-region:drag;position:relative;background:linear-gradient(160deg,#00a19d 0%,var(--tq) 45%,#006966 100%);color:#fff;padding:26px 16px 78px;overflow:hidden}
+header svg.lat{position:absolute;inset:0;width:100%;height:100%;opacity:.13}
+header .in{position:relative;max-width:640px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.mark{flex:none;width:56px;height:56px;border-radius:14px;box-shadow:0 6px 16px rgba(0,40,38,.3),0 0 0 1.5px rgba(255,255,255,.35)}.mark svg{display:block}
+.eyebrow{font-size:13px;color:#cdeeed;font-weight:600}
+header h1{font:700 32px/1.02 Rokkitt,Georgia,serif;margin:2px 0 0}
+header p{margin:6px 0 0;color:#d9f2f1;font-size:14px}
+header .goldline{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--gold)}
+</style>
+<header>
+  <svg class="lat" aria-hidden="true"><defs><pattern id="st" width="56" height="56" patternUnits="userSpaceOnUse"><g fill="none" stroke="#fff" stroke-width="1.2"><rect x="16" y="16" width="24" height="24"/><rect x="16" y="16" width="24" height="24" transform="rotate(45 28 28)"/><circle cx="28" cy="28" r="4"/><path d="M0 0L8 8M56 0L48 8M0 56L8 48M56 56L48 48"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#st)"/></svg>
+  <div class="in">
+    <div class="mark"><svg viewBox="0 0 512 512" width="56" height="56" aria-hidden="true"> <defs> <linearGradient id="lgbg" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#00a6a2"/> <stop offset=".55" stop-color="#00918e"/> <stop offset="1" stop-color="#005f5c"/> </linearGradient> <linearGradient id="lggd" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#f0c040"/> <stop offset="1" stop-color="#d59f0f"/> </linearGradient> <linearGradient id="lgdr" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#ffffff"/> <stop offset="1" stop-color="#dff4f3"/> </linearGradient> </defs> <rect width="512" height="512" rx="112" fill="url(#lgbg)"/> <!-- eight-point star (rub el hizb) --> <g fill="none" stroke="url(#lggd)" stroke-width="14" stroke-linejoin="round"> <rect x="131" y="131" width="250" height="250" rx="10"/> <rect x="131" y="131" width="250" height="250" rx="10" transform="rotate(45 256 256)"/> </g> <!-- anaesthetic drop --> <path d="M256 128 C256 128 172 226 172 290 a84 84 0 0 0 168 0 C340 226 256 128 256 128Z" fill="url(#lgdr)"/> <!-- heartbeat line --> <path d="M124 300 H196 l18 -40 l26 92 l30 -150 l24 128 l16 -30 H388" fill="none" stroke="#d59f0f" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/> <path d="M196 300 l18 -40 l26 92 l30 -150 l24 128 l16 -30" fill="none" stroke="#006c6a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#lgclip)"/> <clipPath id="lgclip"><path d="M256 128 C256 128 172 226 172 290 a84 84 0 0 0 168 0 C340 226 256 128 256 128Z"/></clipPath> </svg></div>
+    <div><div class="eyebrow">SASMEC @IIUM · Department of Anaesthesiology</div><h1>My Job SASMEC</h1><p id="sub">Your duty today</p></div>
+  </div>
+  <div class="goldline"></div>
+</header>
+
+<style>
+.slip{position:relative;background:var(--paper);border-radius:24px;margin-top:-54px;box-shadow:0 18px 40px rgba(0,70,68,.16),0 2px 6px rgba(0,70,68,.06);overflow:hidden;border:1px solid var(--line)}
+.slip::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--k,var(--tq))}
+.slip .top{display:flex;gap:18px;align-items:center;padding:22px 22px 20px 26px}
+.code{flex:none;width:100px;height:100px;border-radius:22px;display:grid;place-items:center;font:700 38px/1 Rokkitt,Georgia,serif;background:var(--k,var(--tq));color:var(--kt,#fff);box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
+.slip .date{color:var(--mut);font-size:14px;font-weight:600}
+.slip .date b{color:var(--gold);font-weight:700}
+.slip .what{font:700 30px/1.05 Rokkitt,Georgia,serif;margin:4px 0 6px}
+.slip .place{font-size:16px;font-weight:500;display:flex;gap:6px;align-items:baseline}
+.slip .place::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--gold);transform:translateY(-2px)}
+.times{display:grid;grid-template-columns:1fr 1fr;margin:0 22px 0 26px;border-radius:16px;background:var(--goldl)}
+.times div{padding:14px 18px}.times div+div{border-left:1px solid light-dark(#efe1b6,#4a3c14)}
+.times b{display:block;font:700 34px/1.05 Rokkitt,Georgia,serif;white-space:nowrap;margin-top:2px}
+.times span{color:var(--mut);font-size:13px;font-weight:600}
+.team{padding:18px 22px 4px 26px}
+.team:last-child{padding-bottom:22px}
+.team h3{font-size:13px;color:var(--mut);margin:0 0 10px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;background:var(--chip);font-weight:700;font-size:15px}
+.chip i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tq);color:#fff;font:700 12px/1 Figtree,sans-serif;font-style:normal}
+.chip.soft i{background:light-dark(#cfe3e3,#1d4a49);color:var(--ink)}
+.empty{padding:30px 26px;color:var(--mut);font-size:16px}
+.empty b{color:var(--ink);font:700 22px/1.2 Rokkitt,Georgia,serif;display:block;margin-bottom:6px}
+</style>
+<div class="wrap">
+<section class="slip" id="slip"><div class="empty">Loading…</div></section>
+
+<style>.nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:14px}.nav .btn{padding:0 14px}.nav #prev,.nav #next{white-space:nowrap}.nav #tmw{font-size:15px;line-height:1.15;flex-direction:column;gap:1px;justify-self:stretch;padding:4px 10px}.nav #tmw small{font-size:12px;color:var(--tq);font-weight:700}.nav #tmw:disabled{cursor:default;background:var(--chip)}.nav #prev{justify-self:start}.nav #next{justify-self:end}</style>
+<div class="nav" id="nav" hidden><button class="btn" id="prev" aria-label="Previous day">‹ Prev</button><button class="btn" id="tmw">Today</button><button class="btn" id="next" aria-label="Next day">Next ›</button></div>
+<div class="row" style="margin-top:10px"><button class="btn pri" id="refresh">↻ Refresh roster</button><span id="refMsg" class="hint"></span></div>
+
+<style>
+.days{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.day{flex:none;scroll-snap-align:start;width:62px;border:1px solid var(--line);border-radius:16px;padding:9px 4px 10px;text-align:center;background:var(--paper);color:var(--ink);font:inherit;cursor:pointer;position:relative}
+.day small{display:block;color:var(--mut);font-size:12px;font-weight:600}
+.day b{display:block;font:700 19px/1.1 Rokkitt,Georgia,serif;margin-top:3px}
+.day i{display:block;width:6px;height:6px;border-radius:50%;margin:5px auto 0;background:var(--k,transparent)}
+.day.tm{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.day.sel{background:var(--tq);border-color:var(--tq);color:#fff;box-shadow:0 6px 14px rgba(0,145,142,.3)}.day.sel small{color:#d3f0ef}.day.sel i{background:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:13px;margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--k)}
+</style>
+<section class="card" id="monthCard" hidden>
+  <h2 id="monthTitle">This month</h2>
+  <div class="days" id="days"></div>
+  <div class="legend"><span style="--k:var(--tq)">Normal</span><span style="--k:var(--gold)">PM</span><span style="--k:#1d3f57">On-call</span><span style="--k:#9aa9a9">Off / leave</span></div>
+</section>
+
+<style>
+.tt{--tc:#8a9a9a}.tt.Consultant{--tc:#8e1f45}.tt.Specialist{--tc:#2a5db0}.tt.Registrar{--tc:#6d3fb0}.tt.MO,.tt.PG{--tc:#00918e}.tt.Service{--tc:#c2410c}
+.jobs{padding:16px 22px 0 26px}.jobs h3,.people h3{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
+.job{border-radius:16px;background:var(--chip);margin-bottom:10px;overflow:hidden}
+.job summary{display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none;min-height:56px}.job summary::-webkit-details-marker{display:none}
+.job .jt{flex:1}.chev{flex:none;font-size:26px;line-height:1;color:var(--mut);transition:transform .2s}.job[open] .chev{transform:rotate(90deg)}
+.stack{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-top:6px}.stack i{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:var(--tc);color:#fff;font:700 10px/1 Figtree,sans-serif;font-style:normal;margin-right:-3px;box-shadow:0 0 0 2px var(--chip)}
+.stack em{font-style:normal;color:var(--mut);font-size:13px;font-weight:600;margin-left:12px}.stack i+em{margin-left:12px}
+.crew{padding:2px 14px 8px;border-top:1px solid var(--line);background:var(--paper)}
+.crew .person{padding:10px 0}.crew .grp{margin:12px 0 0;font:700 13px Figtree,sans-serif;color:var(--tqd)}.crew .grp:first-child{margin-top:8px}.crew .role{margin-left:6px}
+.job .ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--k,var(--tq));color:var(--kt,#fff);font:700 13px/1 Figtree,sans-serif}
+.job b{display:block;font:700 19px/1.15 Rokkitt,Georgia,serif}.job span{color:var(--mut);font-size:14px}
+.role{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#111!important;color:#fff!important;font:700 12px/1.6 Figtree,sans-serif;vertical-align:2px}
+.people{padding:16px 22px 22px 26px}
+.person{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.person:first-of-type{border-top:0}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--tc);color:#fff;font:700 14px/1 Figtree,sans-serif;box-shadow:0 0 0 3px light-dark(#fff,#0c2a2a),0 0 0 4px var(--tc)}
+.person .nm{font-weight:700;font-size:16px;line-height:1.25}.person .nm small{font-weight:600;color:var(--tc);font-size:12px;margin-left:6px;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--tc) 12%,transparent)}
+.person .jb{color:var(--mut);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--chip);font-weight:700;font-size:14px}
+.tag i{width:22px;height:22px;border-radius:50%;background:var(--tc);display:grid;place-items:center;color:#fff;font:700 10px/1 Figtree,sans-serif;font-style:normal}.tag em{font-style:normal;color:var(--mut);font-weight:600;font-size:12px}
+.tag.me{outline:2px solid var(--gold)}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;color:var(--ink)}.chk input{width:20px;height:20px;min-height:0;accent-color:var(--tq)}
+.pas{margin:14px 22px 0 26px;padding:12px 14px;border-radius:14px;background:var(--goldl)}.pas h3{font-size:13px;color:#8a6400;margin:0 0 4px;font-weight:700}.pas .person{border-top:0;padding:6px 0}
+.gcal{padding:16px 22px 4px 26px}.gcal h3{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.gcal h3 button{font:600 13px Figtree,sans-serif;color:var(--tq);background:none;border:0;cursor:pointer;min-height:32px}
+.gev{display:flex;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);margin-bottom:8px;background:var(--paper)}
+.gev .gt{flex:none;width:64px;font:700 15px/1.2 Rokkitt,Georgia,serif;color:var(--tqd)}.gev .gt small{display:block;font:500 12px Figtree,sans-serif;color:var(--mut)}
+.gev b{display:block;font-weight:700;font-size:15px;line-height:1.3}.gev span{color:var(--mut);font-size:13px}
+.gcal .hint{margin:0 0 10px}.gcal .btn{min-height:40px;font-size:14px;padding:0 14px}
+.brow{padding:12px 0;border-top:1px solid var(--line)}.brow:first-child{border-top:0}.brow h4{margin:0 0 8px;font-size:15px}.brow h4 span{color:var(--mut);font-weight:500}
+.tlegend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:6px 0 4px}.tlegend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--tc);vertical-align:-1px}
+.dir{display:grid;grid-template-columns:52px minmax(0,1fr) 128px;gap:8px;align-items:center;margin-top:8px}
+.dir .av{width:40px;height:40px;font-size:13px}
+.dir input,.dir select{min-height:42px;font-size:15px;padding:6px 10px}
+textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:15px/1.4 Figtree,sans-serif}
+@media(max-width:420px){.dir{grid-template-columns:44px minmax(0,1fr)}.dir select{grid-column:2}}
+</style>
+
+
+<section class="card" id="remCard" hidden>
+  <h2>Reminders on your phone</h2>
+  <p class="hint">Daily at 12:00 — tomorrow's duty and team. Sign-in reminder 1 minute before (07:59, PM 13:59) and sign-out reminder 1 minute after (17:01, PM 21:01, on-call 08:01 next day, passive call 13:59 / 21:01). None on AL, X, weekends or public holidays — unless you are on-call. Academic day (AD) is a working day.</p>
+  <div class="row" style="margin-top:14px"><button class="btn pri" id="gSync" hidden>Sync to Google Calendar</button><button class="btn gold" id="dlIcs">Add reminders to my calendar</button></div>
+  <p class="hint" id="gMsg" hidden></p>
+  <p class="hint" id="calMsg">Saves a calendar file for the rest of this month — open it and tap “Add all”.</p>
+</section>
+
+<style>
+ol.steps{list-style:none;margin:12px 0 0;padding:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;gap:12px;align-items:center;margin:10px 0}
+ol.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--goldl);color:#8a6400;font:700 15px/28px Rokkitt,Georgia,serif;text-align:center}
+details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}
+</style>
+<section class="card" id="setup">
+  <h2>Update the roster</h2>
+  <label for="link">Roster link (OneDrive)</label>
+  <input id="link" placeholder="Paste this month's link" autocomplete="off">
+  <ol class="steps">
+    <li><a class="btn" id="open" href="#" target="_blank" rel="noopener">Open roster in OneDrive</a></li>
+    <li><span>In OneDrive tap <b>⋯</b> or <b>File</b> → <b>Download</b> (“Download a copy”).</span></li>
+    <li><button class="btn pri" id="pick">Choose the downloaded file</button><input type="file" id="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></li>
+  </ol>
+  <p id="loadMsg" class="hint"></p>
+  <label for="me">My name</label>
+  <select id="me"><option value="">Load the roster first</option></select>
+  <label for="month">Roster month</label>
+  <input id="month" type="month">
+  <p class="hint">Taken from the file name — check it is right.</p>
+  <details><summary>Shift rules</summary>
+    <label for="pmCodes">PM shift codes (14:00–21:00)</label><input id="pmCodes">
+    <label for="offCodes">Off / leave codes (no sign-in)</label><input id="offCodes">
+    <label for="ocCodes">On-call codes (08:00 – 08:00 next day)</label><input id="ocCodes" placeholder="Optional — on-call columns are detected automatically">
+    <p class="hint">Every other code is a normal shift, 08:00–17:00. Separate codes with commas. Weekends and public holidays are off unless you are on-call.</p>
+    <label for="hol">Extra holidays (one per line)</label><textarea id="hol" placeholder="2026-12-24 Special holiday"></textarea>
+    <p class="hint">Pahang public holidays for 2026–2027 are built in. Add any extra or changed dates here as YYYY-MM-DD and a name.</p>
+  </details>
+  <details><summary>What the app read (check)</summary><pre id="debug" style="white-space:pre-wrap;font-size:13px"></pre></details>
+</section>
+
+<section class="card" id="macCard" hidden>
+  <h2>Mac app</h2>
+  <p class="hint" id="macText"></p>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="macBtn" hidden></button><button class="btn" id="macPerm" hidden>Turn on Mac notifications</button></div>
+  <p class="hint" id="macMsg"></p>
+</section>
+
+<section class="card" id="gcCard" hidden>
+  <h2>Google Calendar</h2>
+  <p class="hint" id="gcStatus"></p>
+  <div id="gcOnUI">
+    <label>Show events from</label><div id="gcRead" class="hint">Loading your calendars…</div>
+    <label for="gcTarget">Put SASMEC duty events in</label><select id="gcTarget"><option value="primary">Main calendar</option></select>
+    <p class="hint">Changing this moves your duty events on the next Sync.</p>
+    <div class="row" style="margin-top:14px"><button class="btn" id="gcRemove">Remove SASMEC events</button><button class="btn" id="gcOff">Turn off in this app</button></div>
+  </div>
+  <div id="gcOffUI" hidden><div class="row" style="margin-top:8px"><button class="btn pri" id="gcOn">Turn on Google Calendar</button></div></div>
+  <p class="hint" id="gcMsg"></p>
+  <details><summary>Use a different Google account</summary>
+    <p class="hint">The Google account is linked to Claude, not to this app. In claude.ai go to <b>Settings → Connectors → Google Calendar</b>, tap <b>Disconnect</b>, then <b>Connect</b> and sign in with the other account. Come back here and reload the app.</p>
+  </details>
+</section>
+
+<section class="card" id="docCard" hidden>
+  <h2>Doctors</h2>
+  <p class="hint">Full names are read from the roster. Set or correct titles here — changes are remembered.</p>
+  <div class="tlegend"><span class="tt Consultant">Consultant</span><span class="tt Specialist">Specialist</span><span class="tt Registrar">Registrar</span><span class="tt PG">PG MO</span><span class="tt Service">Service MO</span><span class="tt">Not set</span></div>
+  <input id="docFilter" placeholder="Search initials or name" style="margin-top:8px">
+  <div id="dirList"></div>
+  <details><summary>Paste a list instead</summary>
+    <p class="hint">One doctor per line: initials, full name, title. Titles: Consultant, Specialist, Registrar, PG MO or Service MO. Example: <code>FH, Prof Dr Fatimah Hassan, Consultant</code></p>
+    <textarea id="bulk"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="bulkApply">Apply list</button><span id="bulkMsg" class="hint"></span></div>
+  </details>
+</section>
+<section class="card" id="pwaCard" hidden><h2>Install the app</h2><p class="hint" id="pwaText"></p><div class="row" style="margin-top:12px"><button class="btn pri" id="pwaBtn" hidden>Install My Job SASMEC</button></div></section>
+<p class="hint" style="text-align:center;margin-top:24px">Personal duty-roster helper. Not an official SASMEC @IIUM app. Your roster and settings stay on this device.</p>
+</div>
+
+<script>
+{
+let deferred=null;const card=document.getElementById('pwaCard'),btn=document.getElementById('pwaBtn'),txt=document.getElementById('pwaText');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!standalone){
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)){card.hidden=false;txt.textContent='In Safari, tap Share, then “Add to Home Screen”. It opens full-screen with the My Job SASMEC icon and works offline.'}
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;card.hidden=false;txt.textContent='Add My Job SASMEC to your home screen or desktop. It opens in its own window and works offline.';btn.hidden=false});
+  btn.onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;card.hidden=true};
+  addEventListener('appinstalled',()=>{card.hidden=true});
+}
+}
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script id="core">
+var Core=(function(){
+const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const pad=n=>String(n).padStart(2,'0');
+function txt(c){return c==null?'':String(c.w!=null?c.w:c.v).trim()}
+function dayOf(c,X){
+  if(!c)return null;let v=c.v;
+  if(typeof v==='number'){if(v>=1&&v<=31&&Number.isInteger(v))return v;if(v>20000&&X){const d=X.SSF.parse_date_code(v);return d?d.d:null}return null}
+  if(typeof v==='string'&&/^\s*\d{1,2}\s*$/.test(v)){const n=+v;return n>=1&&n<=31?n:null}
+  return null}
+function grid(ws,X){
+  const r=X.utils.decode_range(ws['!ref']||'A1');const g=[];
+  for(let R=r.s.r;R<=r.e.r;R++){const row=[];for(let C=r.s.c;C<=r.e.c;C++)row.push(ws[X.utils.encode_cell({r:R,c:C})]||null);g.push(row)}
+  return g}
+const NOTDOC=new Set(['AL','SP','HQ','DW','DR']);
+const isInit=s=>/^[A-Z]{2}$/.test(s)&&!NOTDOC.has(s);
+function findSheet(wb,re){return wb.SheetNames.find(n=>re.test(n))}
+// date column: column with the most day values, scanning rows from `from`
+function dateCol(g,from,X){let best=-1,bc=0;const W=Math.max(...g.map(r=>r.length));
+  for(let c=0;c<W;c++){let k=0,last=0,mono=true;for(let r=from;r<g.length;r++){const d=dayOf(g[r][c],X);if(d){k++;if(d<last)mono=false;last=d}}
+    if(k>bc&&mono&&k>=5){bc=k;best=c}}return best}
+function parsePrelim(ws,X){
+  const g=grid(ws,X);let hr=-1,hc=0;
+  for(let r=0;r<Math.min(15,g.length);r++){const k=g[r].filter(c=>isInit(txt(c))).length;if(k>hc){hc=k;hr=r}}
+  if(hr<0||hc<5)throw new Error('Could not find the row of staff initials in the Preliminary Arrangement sheet');
+  const staff=[];g[hr].forEach((c,i)=>{const t=txt(c);if(isInit(t)&&!staff.some(s=>s.n===t))staff.push({n:t,c:i})});
+  const dc=dateCol(g,hr+1,X);if(dc<0)throw new Error('Could not find the date column in the Preliminary Arrangement sheet');
+  const days={};
+  for(let r=hr+1;r<g.length;r++){const d=dayOf(g[r][dc],X);if(!d||days[d])continue;
+    const codes={};staff.forEach(s=>{const t=txt(g[r][s.c]).toUpperCase();if(t)codes[s.n]=t});days[d]=codes}
+  const m=ws['!merges']||[];const groups={};
+  const mt=(r,c)=>{let t=txt(g[r][c]);if(t)return t;for(const mg of m)if(r>=mg.s.r&&r<=mg.e.r&&c>=mg.s.c&&c<=mg.e.c)return txt(g[mg.s.r][mg.s.c]);return''};
+  staff.forEach(s=>{for(let r=hr-1;r>=0;r--){const t=mt(r,s.c);if(t&&!/^\d+$/.test(t)){groups[s.n]=t;break}}});
+  return{staff:staff.map(s=>s.n).sort(),days,groups}}
+function fillMerges(ws,X){const m=ws['!merges']||[];for(const mg of m){const tl=ws[X.utils.encode_cell(mg.s)];if(!tl)continue;
+  for(let R=mg.s.r;R<=mg.e.r;R++)for(let C=mg.s.c;C<=mg.e.c;C++){const a=X.utils.encode_cell({r:R,c:C});if(!ws[a])ws[a]={t:'s',v:tl.v,w:tl.w,_m:1}}}}
+function roleList(h){const mm=String(h||'').match(/\(([^)]*\/[^)]*)\)/);if(!mm)return[];const out=[];let pre='';
+  mm[1].split('/').forEach(p=>{p=p.trim().toUpperCase();if(!p||/\.\.|…/.test(p))return;if(/^\d+$/.test(p))p=pre+p;else pre=p.replace(/\d+$/,'');out.push(p)});return out}
+function parseDetailed(ws,X,staffSet){
+  const m=ws['!merges']||[];
+  const g0=grid(ws,X);const dc=dateCol(g0,0,X);if(dc<0)return null;
+  let first=-1;for(let r=0;r<g0.length;r++)if(dayOf(g0[r][dc],X)){first=r;break}
+  // header labels per column: fill merges only within header rows
+  const W=Math.max(...g0.map(r=>r.length));const head=[];
+  const hcell=(r,c)=>{let t=txt(g0[r][c]);if(t)return t;for(const mg of m)if(mg.e.r<first&&r>=mg.s.r&&r<=mg.e.r&&c>=mg.s.c&&c<=mg.e.c)return txt(g0[mg.s.r][mg.s.c]);return ''};
+  for(let c=0;c<W;c++){const parts=[];for(let r=0;r<first;r++){const t=hcell(r,c);if(t&&!parts.includes(t))parts.push(t)}head.push(parts.join(' · '))}
+  const starts=[];for(let r=first;r<g0.length;r++){const d=dayOf(g0[r][dc],X);if(d)starts.push([r,d])}
+  const days={};
+  starts.forEach(([r0,d],i)=>{const r1=i+1<starts.length?starts[i+1][0]:Math.min(g0.length,r0+3);
+    if(days[d])return;const cells=[];
+    for(let c=0;c<W;c++){if(c===dc)continue;const col=[];for(let r=r0;r<r1;r++){const t=txt(g0[r][c]);if(t)col.push(t)}
+      if(!col.length)continue;
+      const isNames=t=>{const u=t.toUpperCase();return /\b[A-Z]{2}\b/.test(u)&&!u.replace(/\b[A-Z]{2}\b/g,'').replace(/[\s,()\/&.+\-:;]/g,'').length};
+      if(/ANAE|ANES|PAIN|PERIPH|CLINIC/i.test(head[c])&&!col.some(isNames)){const nm=[];col.join(' ').replace(/\b([A-Z]{2})\b/g,(a,n)=>{if(!NOTDOC.has(n)&&!/^(PM|OT|AD|OR)$/.test(n)&&!nm.includes(n))nm.push(n);return a});
+        if(nm.length){nm.forEach(n=>staffSet.add(n));cells.push({where:head[c]||'',notes:col.filter(t=>!/\b[A-Z]{2}\b/.test(t)),names:nm,roles:{},raw:col.join(' '),_t:nm.map(n=>({n,p:false}))});continue}}
+      const notes=col.filter(t=>!isNames(t));
+      col.filter(isNames).forEach(t=>{const names=[],roles={};const rl=roleList(head[c]);const toks=[];
+        t.toUpperCase().replace(/(\()?\b([A-Z]{2})\b\)?/g,(all,p,n)=>{toks.push({n,p:!!p});return all});
+        const slots=toks.filter(x=>!x.p);if(rl.length){const pasLast=/^PAS/.test(rl[rl.length-1]);const pool=pasLast&&rl.length>1?rl.slice(0,-1):rl;
+          slots.forEach((x,i)=>{x.r=pasLast&&slots.length>1&&i===slots.length-1?rl[rl.length-1]:pool[Math.min(i,pool.length-1)]})}
+        toks.forEach(x=>{if(NOTDOC.has(x.n)||names.includes(x.n))return;names.push(x.n);if(x.p)roles[x.n]='standby';else if(x.r)roles[x.n]=x.r});
+        if(!names.length)return;names.forEach(n=>staffSet.add(n));cells.push({where:head[c]||'',notes,names,roles,raw:t,_t:toks})})}
+    // one role header spread over several sub-columns: assign roles across the whole group, left to right
+    const grp={};cells.forEach(c=>{if(roleList(c.where).length)(grp[c.where]=grp[c.where]||[]).push(c)});
+    Object.entries(grp).forEach(([w,cs])=>{if(cs.length<2)return;const rl=roleList(w);const toks=cs.flatMap(c=>c._t.map(x=>Object.assign({},x,{c})));
+      const slots=toks.filter(x=>!x.p&&!NOTDOC.has(x.n));const pasLast=/^PAS/.test(rl[rl.length-1]);const pool=pasLast&&rl.length>1?rl.slice(0,-1):rl;
+      slots.forEach((x,i)=>{const r=pasLast&&slots.length>1&&i===slots.length-1?rl[rl.length-1]:pool[Math.min(i,pool.length-1)];x.c.roles[x.n]=r})});
+    cells.forEach(c=>delete c._t);
+    days[d]=cells});
+  return{days,head}}
+const SENIOR=/^(prof|assoc|asst|dato|datuk)/i;
+function cleanName(v){v=String(v).replace(/\s+/g,' ').trim().replace(/^[,;\s]+|[,;\s]+$/g,'');let sub='';const m=v.match(/\s*\(([A-Za-z &\/]{2,12})\)\s*$/);if(m&&!/^[A-Z]{2}$/.test(m[1])){sub=m[1].trim();v=v.slice(0,m.index).trim()}return{v,sub}}
+function tableName(n,v){const c=cleanName(v);if(!/^(prof|assoc|asst|dato|datuk|dr)\b/i.test(c.v)||c.v.length<6||c.v.length>80)return null;
+  return{n,name:c.v,sub:c.sub,title:SENIOR.test(c.v)?'Consultant':'Specialist',rank:3}}
+function namesFromText(t){const out=[];let m=t.match(/^\s*([A-Z]{2})\s*(?:[\t\-–:=|]\s*|\s+)((?:prof|assoc|asst|dato|datuk|dr)\b.*)$/i);
+  if(m&&/^[A-Z]{2}$/.test(m[1])){const e=tableName(m[1],m[2]);if(e)out.push(e);return out}
+  const re=/\(\s*([A-Z]{2})\s*\)/g;let last=0,x;
+  while((x=re.exec(t))){let nm=t.slice(last,x.index);last=re.lastIndex;nm=nm.replace(/^[\s,;.\n]+/,'').replace(/\s+/g,' ').trim();
+    if(/^[A-Za-z'’.\-@ ]{2,50}$/.test(nm)&&/[a-z]/.test(nm)){const sen=/^(prof|assoc|asst|dato|datuk|dr)\b/i.test(nm);out.push({n:x[1],name:nm,sub:'',title:sen?(SENIOR.test(nm)?'Consultant':'Specialist'):'MO',rank:sen?3:2})}}
+  return out}
+function parseWorkbook(wb,X){
+  const pn=findSheet(wb,/prelim/i)||wb.SheetNames[wb.SheetNames.length-1];
+  const P=parsePrelim(wb.Sheets[pn],X);const set=new Set(P.staff);
+  const dn=findSheet(wb,/detail/i);let D=null;try{D=dn?parseDetailed(wb.Sheets[dn],X,set):null}catch(e){D=null}
+  const auto={};const T=t=>/consult|\bcons\b|prof/i.test(t)?'Consultant':/special|^sp$|\bsp\b/i.test(t)?'Specialist':/registrar|\breg\b/i.test(t)?'Registrar':/service/i.test(t)?'Service MO':/\bmo\b|medical officer|trainee|master|\bpg\b|post-?grad|yr|year|\d\s*\(\s*\d/i.test(t)?'PG MO':'';
+  P.staff.forEach(n=>{const g=P.groups[n]||'';auto[n]={name:'',title:T(g)||'PG MO',from:g?'group “'+g+'”':'listed in Preliminary'}});
+  if(D)Object.values(D.days).forEach(cs=>cs.forEach(c=>Object.entries(c.roles).forEach(([n,r])=>{const t=/^CONS/.test(r)?'Consultant':/^SP/.test(r)?'Specialist':/^REG/.test(r)?'Registrar':'';
+    if(t&&(!auto[n]||auto[n].from.indexOf('on-call')<0||t==='Consultant')){auto[n]=Object.assign(auto[n]||{name:''},{title:t,from:'on-call role '+r})}})));
+  // full names written in the roster: a table "AN | Asst Prof Dr Name (ICU)" and lists "Name (XX), Name (XX)"
+  const found={};
+  wb.SheetNames.forEach(sn=>{const g=grid(wb.Sheets[sn],X);
+    g.forEach((row,r)=>row.forEach((c,i)=>{const t=txt(c);if(!t)return;
+      namesFromText(t).forEach(e=>{if(!found[e.n]||found[e.n].rank<e.rank)found[e.n]=e});
+      if(!isInit(t))return;
+      for(let d=1;d<=4;d++)for(const j of[i+d,i-d]){const v=txt(row[j]);const e=v&&tableName(t,v);if(e){if(!found[t]||found[t].rank<e.rank)found[t]=e;return}}}))});
+  Object.values(found).forEach(f=>{const a=auto[f.n]=auto[f.n]||{name:'',title:'',from:''};a.name=f.name;a.sub=f.sub||'';
+    if(/on-call/.test(a.from))return;if(f.title==='MO'){if(/^group/.test(a.from)&&a.title)return;a.title='PG MO'}else a.title=f.title;a.from='roster name list'});
+  const staff=[...set].sort();staff.forEach(n=>{if(!auto[n])auto[n]={name:'',title:'',from:'only in Detailed Roster'}});
+  return{staff,prelim:P.days,detail:D?D.days:{},auto,sheets:{prelim:pn,detail:dn||null}}}
+function monthFromName(name){const s=(name||'').toLowerCase();const y=(s.match(/20\d\d/)||[])[0];
+  let mi=MON.findIndex(m=>new RegExp('\\b'+m).test(s));
+  if(mi<0){const n=s.match(/\b(0?[1-9]|1[0-2])\b/);if(n)mi=+n[1]-1}
+  return y&&mi>=0?y+'-'+pad(mi+1):null}
+const listCodes=s=>String(s||'').toUpperCase().split(/[,\s]+/).filter(Boolean);
+function shiftOf(code,rules){const c=(code||'').toUpperCase();
+  if(!c)return{kind:'none'};
+  if(listCodes(rules.off).includes(c))return{kind:'off'};
+  if(listCodes(rules.pm).includes(c))return{kind:'pm',in:'14:00',out:'21:00'};
+  return{kind:'normal',in:'08:00',out:'17:00'}}
+const HOL={"2026-01-01": "New Year's Day", "2026-02-17": "Chinese New Year", "2026-02-18": "Chinese New Year (day 2)", "2026-03-11": "Nuzul Al-Quran", "2026-03-21": "Hari Raya Aidilfitri", "2026-03-22": "Hari Raya Aidilfitri (day 2)", "2026-05-01": "Labour Day", "2026-05-22": "Hari Hol Pahang", "2026-05-27": "Hari Raya Haji", "2026-06-01": "Agong's Birthday", "2026-06-17": "Awal Muharram", "2026-07-30": "Sultan of Pahang's Birthday", "2026-08-26": "Maulidur Rasul", "2026-08-31": "National Day", "2026-09-16": "Malaysia Day", "2026-11-08": "Deepavali", "2026-11-09": "Deepavali (replacement)", "2026-12-25": "Christmas Day", "2027-01-01": "New Year's Day", "2027-02-06": "Chinese New Year", "2027-02-07": "Chinese New Year (day 2)", "2027-02-08": "Chinese New Year (replacement)", "2027-02-24": "Nuzul Al-Quran", "2027-03-10": "Hari Raya Aidilfitri", "2027-03-11": "Hari Raya Aidilfitri (day 2)", "2027-05-01": "Labour Day", "2027-05-17": "Hari Raya Haji", "2027-05-20": "Wesak Day", "2027-05-22": "Hari Hol Pahang", "2027-06-06": "Awal Muharram", "2027-06-07": "Agong's Birthday", "2027-06-08": "Awal Muharram (replacement)", "2027-07-30": "Sultan of Pahang's Birthday", "2027-08-15": "Maulidur Rasul", "2027-08-16": "Maulidur Rasul (replacement)", "2027-08-31": "National Day", "2027-09-16": "Malaysia Day", "2027-10-28": "Deepavali", "2027-12-25": "Christmas Day"};
+function holidayOf(ymd,rules){const extra={};String(rules.hol||'').split(/\n/).forEach(l=>{const m=l.match(/(\d{4}-\d{2}-\d{2})\s*(.*)/);if(m)extra[m[1]]=m[2].trim()||'Public holiday'});return extra[ymd]||HOL[ymd]||''}
+function fullCall(R,me,day,rules){if(day<1)return false;const sp=(R.detail[day]||[]).filter(x=>x.names.includes(me)&&/call/i.test(x.where));const code=((R.prelim[day]||{})[me]||'').toUpperCase();
+  return(sp.length&&!sp.every(x=>/^PAS/i.test((x.roles||{})[me]||'')))||(!!code&&listCodes(rules.oncall).includes(code))}
+const isPMcol=w=>/(^|·)\s*PM\s*$/i.test(String(w||'').replace(/\s*\([^)]*\)/g,'').trim());
+function isPas(R,day,n){return(R.detail[day]||[]).some(c=>/call/i.test(c.where)&&/^PAS/i.test((c.roles||{})[n]||''))}
+const lastSeg=w=>String(w||'').replace(/\s*\([^)]*\)/g,'').split('·').pop().trim();
+const isPcol=w=>/^P$/i.test(lastSeg(w));
+const isPeriTeam=w=>/ANAE|ANES|PAIN|PERIPH|CLINIC/i.test(String(w||''))&&!/^P$/i.test(lastSeg(w));
+const isAcad=w=>/ACADEMIC|^AD$/i.test(lastSeg(w));
+const colName=w=>{const l=lastSeg(w),a=String(w||'');return /^P$/i.test(l)?'Peri specialist':isAcad(w)?'Academic day':/PAIN/i.test(a)?'Pain clinic':/PERIPH/i.test(a)?'Periphery':/ANAE|ANES|CLINIC/i.test(a)?'Anaes clinic':''};
+const wlab=(w,pas)=>isPMcol(w)?(pas?'Passive call':'PM shift'):colName(w)||w;
+function periTeam(R,day,me){const cs=R.detail[day]||[];const ps=[...new Set(cs.filter(c=>isPcol(c.where)).flatMap(c=>c.names))];if(me&&String((R.prelim[day]||{})[me]||'').toUpperCase()==='P'&&!ps.includes(me))ps.push(me);
+  const g={};cs.filter(c=>isPeriTeam(c.where)).forEach(c=>{const l=colName(c.where);g[l]=g[l]||{where:c.where,label:l,names:[]};c.names.forEach(n=>{if(!g[l].names.includes(n))g[l].names.push(n)})});
+  ['Anaes clinic','Periphery'].forEach(l=>{if(!ps.length)return;g[l]=g[l]||{where:l,label:l,names:[]};g[l].names=[...ps,...g[l].names.filter(n=>!ps.includes(n))]});
+  return['Anaes clinic','Pain clinic','Periphery'].map(l=>g[l]).filter(x=>x&&x.names.length)}
+function dutyFor(R,me,day,rules){const code=(R.prelim[day]||{})[me]||'';let sh=shiftOf(code,rules);
+  const mePas=isPas(R,day,me);const spots=(R.detail[day]||[]).filter(x=>x.names.includes(me)).map(x=>isPcol(x.where)?{pas:mePas,peri:true,where:x.where,notes:x.notes,role:'',with:[...new Set(periTeam(R,day,me).flatMap(g=>g.names))].filter(n=>n!==me)}:({pas:mePas,where:x.where,notes:x.notes,role:(x.roles||{})[me]||'',with:x.names.filter(n=>n!==me)}));
+  if(code.toUpperCase()==='P'&&!spots.some(s=>s.peri))spots.unshift({pas:false,peri:true,where:'P',notes:[],role:'',with:[...new Set(periTeam(R,day,me).flatMap(g=>g.names))].filter(n=>n!==me)});
+  if(spots.some(s=>s.peri)){const keep=spots.filter(s=>s.peri||!isPeriTeam(s.where));spots.length=0;spots.push(...keep)}
+  if(code.toUpperCase()==='AD'||spots.some(s=>isAcad(s.where))){const ac=spots.find(s=>isAcad(s.where))||{where:'AD',notes:[],role:''};spots.length=0;spots.push(Object.assign(ac,{with:[],solo:true}))}
+  if(spots.some(s=>/call/i.test(s.where))||listCodes(rules.oncall).includes(code.toUpperCase())){sh={kind:'oncall',in:'08:00',out:'08:00',next:true};
+    if(spots.some(s=>/call/i.test(s.where)&&/^PAS/i.test(s.role||'')))sh={kind:'oncall',passive:true,in:'14:00',out:'21:00',next:false}}
+  else if(spots.some(s=>isPMcol(s.where)||/^PM\b/i.test(s.where.trim()))&&sh.kind!=='off')sh=shiftOf('PM',{pm:'PM',off:''});
+  else if(!code&&spots.length)sh={kind:'normal',in:'08:00',out:'08:00'.replace('08','17')};
+  let rest='';if(sh.kind!=='oncall'&&fullCall(R,me,day-1,rules)){rest='Post-call';sh={kind:'off',rest}}
+  if(!rest&&sh.kind!=='oncall'&&code.toUpperCase()==='C'){sh={kind:'normal',in:'08:00',out:'17:00',course:true};spots.length=0;spots.push({where:'Course',notes:[],role:'',with:[],solo:true})}
+  if(!rest&&R.month&&sh.kind!=='oncall'&&!sh.course){const[y,m]=R.month.split('-').map(Number);const dt=new Date(y,m-1,day);const iso=y+'-'+pad(m)+'-'+pad(day);
+    const ph=holidayOf(iso,rules);if(ph)rest='Public holiday · '+ph;else if(dt.getDay()===0||dt.getDay()===6)rest='Weekend';
+    if(rest)sh={kind:'off',rest}}
+  const same=sh.kind==='off'||!code?[]:Object.entries(R.prelim[day]||{}).filter(([n,c])=>n!==me&&c===code).map(([n])=>n).sort();
+  const label=sh.kind==='oncall'?'CALL':rest?(/^Public/.test(rest)?'PH':rest==='Post-call'?'POST':'OFF'):(code.toUpperCase()==='P'?'PERI':code)||(sh.kind==='oncall'?'CALL':sh.kind==='pm'?'PM':spots.length?(isPcol(spots[0].where)?'PERI':shortJob(spots[0].where)):'');
+  return{day,code,label,shift:sh,spots,same}}
+function passiveOf(R,day){const out=[];(R.detail[day]||[]).forEach(c=>Object.entries(c.roles||{}).forEach(([n,r])=>{if(/^PAS/i.test(r)&&/call/i.test(c.where))out.push({n,where:c.where})}));return out}
+function shortJob(w){w=String(w||'').replace(/\s*\([^)]*\)/g,'');const p=w.split('·').map(x=>x.trim()).filter(Boolean);
+  if(/elective|ot\b/i.test(w)&&/\d/.test(p[p.length-1]||''))return'OT'+p[p.length-1];const a=p[p.length-1]||p[0]||'';return a.length<=6?a.toUpperCase():(p[0]||a).split(/\s+/).map(x=>x[0]).join('').toUpperCase().slice(0,4)}
+function summary(d){if(!d.code&&!d.spots.length)return'No entry on the roster';const code=d.label||d.code;
+  if(d.shift.kind==='off')return(d.shift.rest||code)+' — off';
+  const sp=d.spots.map(s=>[wlab(s.where,s.pas),s.notes.join(' ')].filter(Boolean).join(' – ')+(s.with.length?' with '+s.with.join(', '):'')).join('; ');
+  const t=d.shift.kind==='oncall'?(d.shift.passive?'Passive call 14:00–21:00, covers Elective OT from 14:00':'On-call 08:00 – 08:00 next day'):d.shift.kind==='pm'?'PM shift 14:00–21:00':'08:00–17:00';
+  return[code,t,sp].filter(Boolean).join(' · ')}
+function addDays(y,m,d,n){const x=new Date(y,m-1,d+n);return[x.getFullYear(),x.getMonth()+1,x.getDate()]}
+function events(R,me,ym,rules,fromDate){
+  const[y,m]=ym.split('-').map(Number);const out=[];const dim=new Date(y,m,0).getDate();
+  for(let d=1;d<=dim;d++){if(!R.prelim[d])continue;const du=dutyFor(R,me,d,rules);
+    const[py,pm,pd]=addDays(y,m,d,-1);const dt=(Y,M,D,t)=>Y+'-'+pad(M)+'-'+pad(D)+'T'+t+':00';
+    const label=new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+    out.push({key:'n'+d,start:dt(py,pm,pd,'12:00'),end:dt(py,pm,pd,'12:05'),subject:'SASMEC · Tomorrow '+label+': '+(du.label||'—'),body:summary(du)});
+    if(du.shift.in){const tag=du.shift.kind==='oncall'?'on-call':(du.code||'');
+      const add=(t,w,n)=>{const[h,mi]=t.split(':').map(Number);const off=w==='i'?-1:1;const st=new Date(y,m-1,d+(n||0),h,mi+off),en=new Date(st.getTime()+5*60000);
+        const f=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())+'T'+pad(x.getHours())+':'+pad(x.getMinutes())+':00';
+        out.push({key:w+d,start:f(st),end:f(en),subject:'SASMEC · Sign '+(w==='i'?'in':'out')+' at '+t+(n?' (next day)':'')+(tag?' · '+tag:''),body:summary(du)})};
+      add(du.shift.in,'i');add(du.shift.out,'o',du.shift.next?1:0)}}
+  return fromDate?out.filter(e=>e.start>=fromDate):out}
+function ics(evts,me){const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const f=s=>s.replace(/[-:]/g,'').slice(0,15);const now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const fold=l=>{const o=[];while(l.length>60){o.push(l.slice(0,60));l=' '+l.slice(60)}o.push(l);return o.join('\r\n')};
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SASMEC Anaesthesiology//Roster//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:My Job SASMEC',
+   'BEGIN:VTIMEZONE','TZID:Asia/Kuala_Lumpur','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:MYT','END:STANDARD','END:VTIMEZONE'];
+  evts.forEach(e=>{L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;TZID=Asia/Kuala_Lumpur:'+f(e.start),'DTEND;TZID=Asia/Kuala_Lumpur:'+f(e.end),
+    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.subject),'TRIGGER:PT0M','END:VALARM','END:VEVENT')});
+  L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
+function shareUrl(link){link=String(link||'').trim();
+  try{const u=new URL(link);const r=u.searchParams.get('redeem');if(r){const b=r.replace(/-/g,'+').replace(/_/g,'/');return atob(b+'==='.slice((b.length+3)%4))}}catch(e){}
+  return link}
+function shareId(link){const s=shareUrl(link);const b=btoa(unescape(encodeURIComponent(s)));return'u!'+b.replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-')}
+function jobsOf(R,day,n){const pas=isPas(R,day,n);return(R.detail[day]||[]).filter(x=>x.names.includes(n)).map(x=>({pas,where:x.where,notes:x.notes,role:(x.roles||{})[n]||''}))}
+function clean(R){if(!R)return R;R.staff=(R.staff||[]).filter(n=>!NOTDOC.has(n));for(const d in R.detail||{})R.detail[d]=R.detail[d].map(c=>Object.assign({},c,{names:c.names.filter(n=>!NOTDOC.has(n))})).filter(c=>c.names.length);for(const d in R.prelim||{})for(const n of NOTDOC)delete R.prelim[d][n];if(R.auto)for(const n of NOTDOC)delete R.auto[n];return R}
+return{isPcol,colName,periTeam,isPMcol,wlab,passiveOf,clean,holidayOf,namesFromText,jobsOf,parseWorkbook,monthFromName,dutyFor,summary,events,ics,shareUrl,shareId,shiftOf}})();
+if(typeof module!=='undefined')module.exports=Core;
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KCOL={normal:['#00918e','#fff'],pm:['#d59f0f','#241a00'],oncall:['#1d3f57','#fff'],off:['#9aa9a9','#fff'],none:['#c9d6d6','#0d2121']};
+let st={dir:{},link:'',me:'',pm:'PM',off:'AL, X',roster:null};
+let dbDoc=null;
+function local(save){try{if(save)localStorage.setItem('sasmec',JSON.stringify(st));else{const v=localStorage.getItem('sasmec');if(v)Object.assign(st,JSON.parse(v))}}catch(e){}}
+let saving=Promise.resolve();
+function save(){local(true);if(dbDoc){const snap=JSON.stringify(st);saving=saving.then(()=>dbDoc.set({json:snap,at:Date.now()})).catch(()=>{})}}
+const rules=()=>({pm:st.pm,off:st.off,oncall:st.oncall||'',hol:st.hol||''});
+function fill(){$('link').value=st.link||'';$('pmCodes').value=st.pm;$('offCodes').value=st.off;$('ocCodes').value=st.oncall||'';$('hol').value=st.hol||'';setOpen()}
+function setOpen(){const l=(st.link||'').trim();const ok=/^https:\/\//.test(l);$('open').href=ok?l:'#';$('open').style.opacity=ok?1:.5}
+$('link').addEventListener('input',()=>{st.link=$('link').value.trim();setOpen()});
+$('link').addEventListener('change',save);
+$('open').addEventListener('click',e=>{if(!/^https:\/\//.test(st.link||'')){e.preventDefault();$('link').focus();$('loadMsg').innerHTML='<span class="err">Paste the roster link first.</span>'}});
+$('pmCodes').addEventListener('change',()=>{st.pm=$('pmCodes').value;save();render()});
+$('offCodes').addEventListener('change',()=>{st.off=$('offCodes').value;save();render()});
+$('ocCodes').addEventListener('change',()=>{st.oncall=$('ocCodes').value;save();render()});
+$('hol').addEventListener('change',()=>{st.hol=$('hol').value;save();render()});
+$('me').addEventListener('change',()=>{st.me=$('me').value;save();render()});
+$('month').addEventListener('change',()=>{if(st.roster){st.roster.month=$('month').value;save();render()}});
+$('pick').onclick=()=>$('file').click();
+$('refresh').onclick=()=>{$('setup').scrollIntoView({behavior:'smooth',block:'start'});$('refMsg').textContent='Open the roster, download it, then choose the file.'};
+$('file').addEventListener('change',async()=>{const f=$('file').files[0];if(!f)return;$('loadMsg').textContent='Reading…';
+  try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const P=Core.parseWorkbook(wb,XLSX);
+    P.name=f.name.replace(/\s*\(\d+\)(?=\.\w+$)/,'');P.month=Core.monthFromName(P.name)||(st.roster&&st.roster.month)||'';P.loaded=Date.now();
+    st.roster=P;save();if(mcp&&st.gSynced){$('gMsg').hidden=false;$('gMsg').textContent='New roster loaded — tap Sync to update Google Calendar.'}$('loadMsg').innerHTML='<span class="ok">Loaded '+esc(P.name)+' — '+P.staff.length+' staff.</span>';$('refMsg').textContent='';render();
+    if(st.me)$('slip').scrollIntoView({behavior:'smooth',block:'start'});else $('me').focus()}
+  catch(e){$('loadMsg').innerHTML='<span class="err">Could not read that file: '+esc(e.message)+'</span>'}
+  $('file').value=''});
+
+function ymd(d){return[d.getFullYear(),d.getMonth()+1,d.getDate()]}
+let sel=null;const openJobs=new Set(),closedJobs=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.job')){if(d.open){openJobs.add(d.dataset.k);closedJobs.delete(d.dataset.k)}else{openJobs.delete(d.dataset.k);closedJobs.add(d.dataset.k)}}},true);
+function viewDate(){return sel||new Date()}
+function step(n){const d=new Date(viewDate());d.setDate(d.getDate()+n);sel=d;render(true)}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('tmw').onclick=()=>{sel=null;render(true)};
+$('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b||!st.roster)return;const[y,m]=st.roster.month.split('-').map(Number);sel=new Date(y,m-1,+b.dataset.d);render(true);$('slip').scrollIntoView({behavior:'smooth',block:'start'})});
+const TITLES=['Consultant','Specialist','Registrar','PG MO','Service MO'];
+const TCLS=t=>t==='PG MO'?'PG':t==='Service MO'?'Service':t;
+const SEED_TXT="";
+const FIX={};const SEED={};SEED_TXT.split(/\n/).forEach(l=>{const svc=/\(NW\)/.test(l);Core.namesFromText(l.replace(/\t+/g,'\t').replace(/^\s+/,'')).forEach(e=>{if(e.title==='MO')e.title=svc?'Service MO':'PG MO';if(!SEED[e.n])SEED[e.n]=e})});
+function who(n){const a=(st.roster&&st.roster.auto||{})[n]||{},u=(st.dir||{})[n]||{},z=SEED[n]||{};const onc=/on-call/.test(a.from||'');
+  let name=u.name||(FIX[n]&&z.name)||a.name||z.name||'';if(name&&!/^(prof|assoc|asst|dato|datuk|dr)\b/i.test(name))name='Dr '+name;
+  return{n,name,sub:a.sub||z.sub||'',title:u.title||(onc?a.title:'')||(/^group/.test(a.from||'')&&/Service/.test(a.title||'')?a.title:'')||z.title||a.title||''}}
+const cleanW=w=>String(w||'').replace(/\s*\([^)]*\/[^)]*\)/,'').replace(/\s+·\s+/g,' · ').trim();
+const ROLE={ACT:'Active call',PAS:'Passive call',STANDBY:'Standby',CONS:'CONS',SP:'SP',REG:'REG'};const roleLbl=r=>ROLE[String(r||'').toUpperCase()]||r;
+const isPasJob=j=>(j.pas&&Core.isPMcol(j.where))||(/call/i.test(j.where)&&/^PAS/i.test(j.role||''));
+const jbLine=other=>{if(!other.length)return'';const pj=other.some(isPasJob);const rest=other.filter(j=>!isPasJob(j));
+  return'<div class="jb">'+(pj?'<span class="role" style="margin-left:0">Passive call</span>'+(rest.length?' · Also: ':''):'Also: ')+rest.map(jobTxt).join(' · ')+'</div>'};
+const whereTxt=j=>Core.isPMcol(j.where)?(j.pas?'Passive call':'PM shift'):Core.colName(j.where)||cleanW(j.where);
+const jobTxt=j=>esc([whereTxt(j),j.notes.join(' ')].filter(Boolean).join(' — '));
+const tag=(n,role,me)=>{const p=who(n);return'<span class="tag tt '+esc(p.title)+(me?' me':'')+'" title="'+esc(p.name||n)+'"><i>'+esc(n)+'</i>'+esc(p.name?short(p.name):n)+'</span>'};
+const short=nm=>{const w=nm.replace(/^((assoc\.?|asst\.?)\s*)?(prof\.?\s+)?(dato['’]?\s+|datuk\s+)?(dr\.?\s*)?/i,'').split(/\s+/).filter(x=>!/^(bin|binti)$/i.test(x));return'Dr '+w.slice(0,2).join(' ')};
+function chips(a,soft){return'<div class="tags">'+a.map(n=>tag(n)).join('')+'</div>'}
+function oldChips(a,soft){return'<div class="chips">'+a.map(n=>'<span class="chip'+(soft?' soft':'')+'"><i>'+esc(n.slice(0,1))+'</i>'+esc(n)+'</span>').join('')+'</div>'}
+function render(scroll){
+  const R=st.roster,me=st.me;
+  $('me').innerHTML=R?'<option value="">Choose your name…</option>'+R.staff.map(n=>'<option'+(n===me?' selected':'')+'>'+esc(n)+'</option>').join(''):'<option value="">Load the roster first</option>';
+  $('month').value=R&&R.month||'';
+  const slip=$('slip');
+  if(!R||!me||!R.month){slip.style.removeProperty('--k');slip.innerHTML='<div class="empty"><b>Welcome</b>'+(!R?'Paste this month\'s roster link under “Update the roster”, then follow the three steps.':!me?'Now choose your name under “Update the roster”.':'Set the roster month below.')+'</div>';$('monthCard').hidden=$('remCard').hidden=$('nav').hidden=$('docCard').hidden=true;$('sub').textContent='Your duty today';return}
+  const[ry,rm]=R.month.split('-').map(Number);const tm=viewDate();const[ty,tmo,td]=ymd(tm);
+  const now=new Date();const diff=Math.round((new Date(ty,tmo-1,td)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+  const rel=diff===0?'Today · ':diff===1?'Tomorrow · ':diff===-1?'Yesterday · ':'';
+  const label=rel+tm.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  if(sel&&diff===0)sel=null;$('nav').hidden=false;
+  const dl=diff===0?'Today':diff===1?'Tomorrow':diff===-1?'Yesterday':tm.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  $('tmw').innerHTML=sel?'<span>'+esc(dl)+'</span><small>↺ Back to today</small>':'Today';$('tmw').disabled=!sel;$('tmw').style.opacity=1;
+  $('tmw').setAttribute('aria-label',sel?'Showing '+dl+'. Go back to today':'Showing today');
+  if(ty!==ry||tmo!==rm){slip.style.removeProperty('--k');slip.innerHTML='<div class="empty"><b>'+esc(label)+'</b>This day is not in the loaded roster ('+esc(R.name||R.month)+'). Load the new month\'s roster below.</div>'}
+  else{const d=Core.dutyFor(R,me,td,rules());const col=KCOL[d.shift.kind]||KCOL.none;slip.style.setProperty('--k',col[0]);slip.style.setProperty('--kt',col[1]);
+    const what=d.shift.course?'Course':d.shift.rest?(/^Public/.test(d.shift.rest)?'Public holiday':d.shift.rest==='Post-call'?'Post-call':'Weekend'):d.code==='AD'&&d.shift.kind==='normal'?'Academic day':d.shift.kind==='oncall'?(()=>{const r=(d.spots.find(x=>/call/i.test(x.where))||{}).role||'';return /^PAS/i.test(r)?'Passive call':/^ACT/i.test(r)?'Active call':'On-call'})():d.shift.kind==='off'?'Off / leave':d.shift.kind==='pm'?'PM shift':(d.code||d.shift.kind==='normal')?'Normal shift':'Not on the roster';
+    const lab=rel?'<b>'+esc(rel.replace(' · ',''))+'</b> · '+esc(label.slice(rel.length)):esc(label);
+    let h='<div class="top"><div class="code" style="font-size:'+((d.label||'—').length>3?'26px':'38px')+'">'+esc(d.label||'—')+'</div><div><div class="date">'+lab+'</div><div class="what">'+what+'</div>'+
+      (d.shift.rest&&/^Public/.test(d.shift.rest)?'<div class="place">'+esc(d.shift.rest.replace('Public holiday · ',''))+'</div>':'')+(d.shift.rest?'':d.spots.map(s=>'<div class="place">'+esc(whereTxt(s))+'</div>').join(''))+'</div></div>';
+    if(d.shift.in)h+='<div class="times"><div><span>Sign in</span><b>'+d.shift.in+'</b></div><div><span>Sign out'+(d.shift.next?' · next day':'')+'</span><b>'+d.shift.out+'</b></div></div>';
+    const person=(n,role,cur)=>{const p=who(n);const jobs=Core.jobsOf(R,td,n);const pas=jobs.some(isPasJob);const other=jobs.filter(j=>j.where!==cur&&!isPasJob(j)&&!(pas&&Core.isPMcol(j.where)));
+      const line=n===me?'':(pas?'<span class="role" style="margin-left:0">Passive call</span>':'')+(other.length?(pas?' · ':'')+'Also: '+other.map(jobTxt).join(' · '):'');
+      return'<div class="person tt '+esc(p.title)+'"><div class="av">'+esc(n)+'</div><div><div class="nm">'+esc(p.name||n)+(p.title?'<small>'+esc(p.title+(p.sub?' · '+p.sub:''))+'</small>':'')+'</div>'+(line?'<div class="jb">'+line+'</div>':'')+'</div></div>'};
+    if(d.spots.length&&!d.shift.rest&&!d.spots.every(x=>x.solo))h+='<div class="jobs"><h3>Your job'+(d.spots.length>1?'s':'')+' · tap to see the team</h3>'+d.spots.map((s,x)=>{const cell=(R.detail[td]||[]).find(c=>c.where===s.where&&c.names.includes(me))||{names:[],roles:{}};const groups=s.peri?Core.periTeam(R,td,me):null;const others=s.peri?s.with:s.solo?[]:cell.names.filter(n=>n!==me);
+      const jk=td+'|'+s.where;return'<details class="job"'+((s.peri?!closedJobs.has(jk):openJobs.has(jk))?' open':'')+' data-k="'+esc(td+'|'+s.where)+'"><summary><div class="ic">'+esc((whereTxt(s).match(/[A-Z0-9]/g)||['•']).slice(0,3).join(''))+'</div><div class="jt"><b>'+jobTxt(s)+'</b><span class="stack">'+others.slice(0,6).map(n=>'<i class="tt '+esc(who(n).title)+'">'+esc(n)+'</i>').join('')+(others.length>6?'<em>+'+(others.length-6)+'</em>':'')+'<em>'+(others.length?others.length+' doctor'+(others.length>1?'s':''):s.solo?'Working alone':'Just you')+'</em></span></div><span class="chev" aria-hidden="true">›</span></summary>'+
+        (others.length?'<div class="crew">'+(groups?groups.map(g=>'<h4 class="grp">'+esc(g.label)+'</h4>'+g.names.map(n=>person(n,'',g.where)).join('')).join(''):others.map(n=>person(n,(cell.roles||{})[n],s.where)).join(''))+'</div>':'<div class="crew"><p class="hint">'+(s.solo?'You work alone today.':'No other doctors listed for this job.')+'</p></div>')+'</details>'}).join('')+'</div>';
+    if(!d.shift.in&&(!d.spots.length||d.shift.rest))h+='<div class="team"><h3>'+(d.shift.rest==='Post-call'?'Post-call — rest after your on-call.':d.shift.kind==='off'?'Off day — enjoy your rest.':'Nothing listed for you this day.')+'</h3></div>';
+    const pas=Core.passiveOf(R,td);
+    if(d.shift.passive){const ots=(R.detail[td]||[]).filter(c=>/elective/i.test(c.where)&&!Core.isPMcol(c.where));
+      h+='<div class="jobs"><h3>From 14:00 you cover Elective OT</h3><details class="job"'+(openJobs.has(td+'|otcover')?' open':'')+' data-k="'+esc(td+'|otcover')+'"><summary><div class="ic" style="background:var(--gold);color:#241a00">OT</div><div class="jt"><b>Elective OT cover · from 14:00</b><span class="stack"><em>'+(ots.length?ots.length+' OT list'+(ots.length>1?'s':'')+' today':'No elective OT listed')+'</em></span></div><span class="chev" aria-hidden="true">›</span></summary>'+
+        '<div class="crew">'+(ots.length?ots.map(c=>'<div class="brow"><h4>'+esc(cleanW(c.where))+(c.notes.length?' <span>— '+esc(c.notes.join(' '))+'</span>':'')+'</h4><div class="tags">'+c.names.map(n=>tag(n,(c.roles||{})[n])).join('')+'</div></div>').join(''):'<p class="hint">No elective OT lists on the roster this day.</p>')+'</div></details></div>'}
+    h+=calHtml(new Date(ty,tmo-1,td));
+    slip.innerHTML=h;
+}
+  const dim=new Date(ry,rm,0).getDate();let dh='';
+  for(let i=1;i<=dim;i++){if(!R.prelim[i])continue;const du=Core.dutyFor(R,me,i,rules());const c=du.label||'·';const kc=(KCOL[du.shift.kind]||KCOL.none)[0];const wd=new Date(ry,rm-1,i).toLocaleDateString('en-GB',{weekday:'short'});
+    const[ny,nm,nd]=ymd(new Date());
+    dh+='<button type="button" class="day'+(ny===ry&&nm===rm&&nd===i?' tm':'')+(ty===ry&&tmo===rm&&td===i?' sel':'')+'" style="--k:'+kc+'" id="d'+i+'" data-d="'+i+'" aria-pressed="'+(ty===ry&&tmo===rm&&td===i)+'"><small>'+wd+' '+i+'</small><b>'+esc(c)+'</b><i></i></button>'}
+  $('days').innerHTML=dh;$('monthTitle').textContent=new Date(ry,rm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' — '+me;
+  $('monthCard').hidden=$('remCard').hidden=false;$('docCard').hidden=false;renderDir();
+  const t=$('d'+td);if(t&&ty===ry&&tmo===rm){const box=$('days');const x=t.offsetLeft-box.offsetLeft-80;if(x<box.scrollLeft||x>box.scrollLeft+box.clientWidth-150)box.scrollLeft=Math.max(0,x)}
+  $('sub').textContent='Roster: '+(R.name||R.month)+' · loaded '+new Date(R.loaded).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const lines=[];for(let i=1;i<=dim;i++)if(R.prelim[i])lines.push(i+': '+Core.summary(Core.dutyFor(R,me,i,rules())));
+  const cols=[...new Set(Object.values(R.detail||{}).flatMap(cs=>cs.map(c=>c.where)))];
+  $('debug').textContent='Sheets: '+R.sheets.prelim+' / '+(R.sheets.detail||'none')+'\nColumns read: '+cols.join(' | ')+'\nStaff: '+R.staff.join(' ')+'\n\n'+lines.join('\n')}
+
+function renderDir(){const R=st.roster;if(!R)return;const q=($('docFilter').value||'').toLowerCase();
+  const RANK={'Consultant':0,'Specialist':1,'Registrar':2,'PG MO':3,'MO':3.5,'Service MO':4};const rk=n=>{const t=who(n).title;return t in RANK?RANK[t]:5};
+  $('dirList').innerHTML=[...R.staff].sort((a,b)=>rk(a)-rk(b)||a.localeCompare(b)).map(n=>{const p=who(n);if(q&&!(n.toLowerCase().includes(q)||p.name.toLowerCase().includes(q)))return'';
+    return'<div class="dir tt '+esc(p.title)+'"><div class="av">'+esc(n)+'</div><input data-n="'+esc(n)+'" data-f="name" value="'+esc(p.name)+'" placeholder="Full name of '+esc(n)+'" aria-label="Full name of '+esc(n)+'"><select data-n="'+esc(n)+'" data-f="title" aria-label="Title of '+esc(n)+'"><option value="">Not set</option>'+TITLES.map(t=>'<option'+(t===p.title?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'}).join('')}
+$('docFilter').addEventListener('input',renderDir);
+$('dirList').addEventListener('change',e=>{const el=e.target;const n=el.dataset.n;if(!n)return;st.dir=st.dir||{};st.dir[n]=Object.assign({},st.dir[n],{[el.dataset.f]:el.value.trim()});save();render()});
+$('bulkApply').onclick=()=>{let k=0;st.dir=st.dir||{};$('bulk').value.split(/\n/).forEach(l=>{const p=l.split(/\s*[,\t;|]\s*/);const n=(p[0]||'').trim().toUpperCase();if(!/^[A-Z]{2}$/.test(n))return;
+  const t=(p[2]||'').toLowerCase();const title=/cons|prof/.test(t)?'Consultant':/spec/.test(t)?'Specialist':/reg/.test(t)?'Registrar':/serv/.test(t)?'Service MO':/pg|post|mo|medical|train/.test(t)?'PG MO':'';
+  st.dir[n]=Object.assign({},st.dir[n],p[1]?{name:p[1].trim()}:{},title?{title}:{});k++});save();render();$('bulkMsg').textContent=k+' doctors updated.'};
+function todayIso(){const[y,m,d]=ymd(new Date());return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')+'T00:00:00'}
+let dl=null,mcp=null;const GC='Google Calendar';const cal={};let calErr='';
+const pad2=n=>String(n).padStart(2,'0');
+const ymOf=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1);
+const isoL=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())+':00';
+function evTimes(e){const s=e.start||{},n=e.end||{};if(s.date){const[a,b,c]=s.date.split('-').map(Number);const[x,y,z]=(n.date||s.date).split('-').map(Number);return{s:new Date(a,b-1,c),e:new Date(x,y-1,z),all:true}}
+  return{s:new Date(s.dateTime),e:new Date(n.dateTime||s.dateTime),all:false}}
+const gErr=e=>{const c=e&&e.code;return c==='needs_reauth'?'Google Calendar needs reconnecting — claude.ai Settings → Connectors.':c==='server_not_connected'||c==='selection_required'?'Connect Google Calendar in claude.ai Settings → Connectors.':c==='not_in_manifest'||c==='approval_required'||c==='consent_required'?'Google Calendar access was not allowed for this app.':c==='blocked_by_policy'?'Your organisation blocks Google Calendar here.':c==='server_unavailable'?'Google Calendar is not answering right now — try again shortly.':'Google Calendar error: '+((e&&e.message)||'unknown')};
+async function listAll(input,fresh){let out=[],tok=null,k=0;do{const r=await mcp.callTool(GC,'list_events',Object.assign({},input,tok?{pageToken:tok}:{}),fresh?{cache:false}:{cache:{staleTime:300000,gcTime:3600000}});
+  const p=typeof r.payload==='string'?JSON.parse(r.payload):r.payload||{};out=out.concat(p.events||p.items||[]);tok=p.nextPageToken;k++}while(tok&&k<10);return out}
+async function loadCal(ym,fresh){if(!mcp||!st.gcalOn)return;if(cal[ym]&&cal[ym].loading)return;cal[ym]=Object.assign(cal[ym]||{},{loading:true});
+  const[y,m]=ym.split('-').map(Number);
+  try{let ev=[];const seen=new Set();for(const id of (st.gRead&&st.gRead.length?st.gRead:['primary'])){const part=await listAll({calendarId:id,startTime:isoL(new Date(y,m-1,1)),endTime:isoL(new Date(y,m,1)),orderBy:'startTime',pageSize:250},fresh);
+      part.forEach(e=>{if(!seen.has(e.id)){seen.add(e.id);ev.push(e)}})}
+    cal[ym]={events:ev.filter(e=>e.status!=='cancelled'&&!/^SASMEC · /.test(e.summary||'')),at:Date.now()};calErr=''}
+  catch(e){cal[ym]={events:(cal[ym]&&cal[ym].events)||null};calErr=gErr(e)}render()}
+function calHtml(day){if(!mcp||st.gOff)return'';
+  if(!st.gcalOn)return'<div class="gcal"><h3>From your Google Calendar</h3><button class="btn" data-gc="on">Show my Google Calendar events</button></div>';
+  const ym=ymOf(day);const c=cal[ym];if(!c||(!c.events&&!calErr)){loadCal(ym);return'<div class="gcal"><h3>From your Google Calendar</h3><p class="hint">Loading…</p></div>'}
+  const d0=new Date(day.getFullYear(),day.getMonth(),day.getDate()),d1=new Date(d0.getTime()+864e5);
+  const list=(c.events||[]).map(e=>Object.assign({ev:e},evTimes(e))).filter(x=>x.s<d1&&x.e>d0).sort((a,b)=>(b.all-a.all)||(a.s-b.s));
+  const tm=x=>x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  let h='<div class="gcal"><h3><span>From your Google Calendar</span><button data-gc="refresh">↻ Refresh</button></h3>';
+  if(calErr)h+='<p class="hint err">'+esc(calErr)+'</p>'+(/allowed/.test(calErr)?'<button class="btn" data-gc="refresh">Allow Google Calendar</button>':'');
+  if(c.events)h+=list.length?list.map(x=>{const multi=x.all&&(x.e-x.s)>864e5;return'<div class="gev"><div class="gt">'+(x.all?'All day'+(multi?'<small>until '+esc(new Date(x.e-864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+'</small>':''):esc(tm(x.s))+'<small>'+esc(x.e-x.s>=864e5?'multi-day':'– '+tm(x.e))+'</small>')+'</div><div><b>'+esc(x.ev.summary||'(No title)')+'</b>'+(x.ev.location?'<span>'+esc(x.ev.location)+'</span>':'')+'</div></div>'}).join(''):'<p class="hint">Nothing else on your calendar this day.</p>';
+  return h+'</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-gc]');if(!b)return;
+  if(b.dataset.gc==='on'){st.gcalOn=1;save();calErr='';for(const k in cal)delete cal[k];render()}
+  else{calErr='';const ym=ymOf(viewDate());loadCal(ym,true)}});
+let syncing=false;
+async function gSync(){if(syncing||!mcp||!st.roster)return;syncing=true;const btn=$('gSync');btn.disabled=true;const msg=$('gMsg');msg.hidden=false;
+  const R=st.roster;const[y,m]=R.month.split('-').map(Number);const from=new Date();from.setHours(0,0,0,0);
+  try{msg.textContent='Checking your Google Calendar for old SASMEC events…';
+    const tgt=st.gTarget||'primary';const old=[];for(const id of [...new Set([st.gSyncCal||'primary',tgt])]){(await listAll({calendarId:id,startTime:isoL(from),endTime:isoL(new Date(y,m,3)),fullText:'SASMEC',pageSize:250},true)).filter(e=>/^SASMEC · /.test(e.summary||'')).forEach(e=>old.push([id,e]))}
+    let k=0;for(const [id,e] of old){await mcp.callTool(GC,'delete_event',{calendarId:id,eventId:e.id,notificationLevel:'NONE'});k++;msg.textContent='Removing old SASMEC events… '+k+'/'+old.length}
+    const ev=Core.events(R,st.me,R.month,rules(),isoL(new Date()));let n=0;
+    for(const e of ev){await mcp.callTool(GC,'create_event',{calendarId:tgt,summary:e.subject,description:e.body,startTime:e.start,endTime:e.end,overrideReminders:[{method:'popup',minutes:0}],availability:'AVAILABILITY_FREE',colorId:'7',notificationLevel:'NONE'});n++;msg.textContent='Adding to Google Calendar… '+n+'/'+ev.length}
+    st.gSynced=Date.now();st.gSyncedRoster=R.loaded;st.gSyncCal=tgt;save();
+    msg.innerHTML='<span class="ok">Done — '+n+' events with alerts are in your Google Calendar'+(old.length?' (replaced '+old.length+' old ones)':'')+'.</span>'}
+  catch(e){msg.innerHTML='<span class="err">'+esc(gErr(e))+'</span> Tap Sync again to finish — it removes duplicates first.'}
+  syncing=false;btn.disabled=false}
+$('gSync').onclick=gSync;
+let calList=null;
+function gcUI(){if(!mcp){$('gcCard').hidden=true;return}$('gcCard').hidden=false;const off=!!st.gOff;
+  $('gcOnUI').hidden=off;$('gcOffUI').hidden=!off;$('gSync').hidden=off;
+  $('gcStatus').textContent=off?'Off in this app. Your Google Calendar connection in Claude is unchanged.':'On — reading your events and syncing duty reminders'+(st.gSynced?' (last sync '+new Date(st.gSynced).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')':'')+'.';
+  if(!off&&!calList)loadCalList();}
+async function loadCalList(){calList=[];try{const r=await mcp.callTool(GC,'list_calendars',{pageSize:100},{cache:{staleTime:3600000,gcTime:86400000}});const p=typeof r.payload==='string'?JSON.parse(r.payload):r.payload||{};
+    calList=(p.calendars||p.items||[]).map(c=>({id:c.id,name:c.summaryOverride||c.summary||c.id}))}
+  catch(e){calList=null;$('gcRead').innerHTML='<span class="err">'+esc(gErr(e))+'</span>';return}
+  const read=st.gRead&&st.gRead.length?st.gRead:['primary'];const prim=calList.find(c=>/@gmail\.com$|@googlemail/.test(c.id)&&c.id===c.name)||null;
+  const isOn=id=>read.includes(id)||(read.includes('primary')&&prim&&prim.id===id);
+  $('gcRead').innerHTML=calList.map(c=>'<label class="chk"><input type="checkbox" data-cal="'+esc(c.id)+'"'+(isOn(c.id)?' checked':'')+'> '+esc(c.name)+'</label>').join('')||'No calendars found.';
+  const tgt=st.gTarget||'primary';$('gcTarget').innerHTML='<option value="primary"'+(tgt==='primary'?' selected':'')+'>Main calendar</option>'+calList.filter(c=>!/#holiday@|#contacts@|v\.calendar\.google/.test(c.id)).map(c=>'<option value="'+esc(c.id)+'"'+(c.id===tgt?' selected':'')+'>'+esc(c.name)+'</option>').join('')}
+$('gcRead').addEventListener('change',()=>{st.gRead=[...$('gcRead').querySelectorAll('input:checked')].map(i=>i.dataset.cal);if(!st.gRead.length)st.gRead=['primary'];save();for(const k in cal)delete cal[k];render()});
+$('gcTarget').addEventListener('change',()=>{st.gTarget=$('gcTarget').value;save();$('gcMsg').textContent='Saved. Tap Sync to Google Calendar to move your duty events there.'});
+$('gcOff').onclick=()=>{st.gOff=1;save();gcUI();render();$('gcMsg').textContent='Google Calendar is off in this app. Events already in Google Calendar stay there — use Remove SASMEC events first if you want them gone.'};
+$('gcOn').onclick=()=>{st.gOff=0;st.gcalOn=1;save();calErr='';for(const k in cal)delete cal[k];gcUI();render();$('gcMsg').textContent=''};
+$('gcRemove').onclick=async()=>{if(syncing)return;const b=$('gcRemove');b.disabled=true;const m=$('gcMsg');const from=new Date();from.setHours(0,0,0,0);
+  try{m.textContent='Finding SASMEC events…';const ids=[...new Set([st.gSyncCal||'primary',st.gTarget||'primary'])];const old=[];
+    for(const id of ids)(await listAll({calendarId:id,startTime:isoL(from),endTime:isoL(new Date(from.getFullYear(),from.getMonth()+3,1)),fullText:'SASMEC',pageSize:250},true)).filter(e=>/^SASMEC · /.test(e.summary||'')).forEach(e=>old.push([id,e]));
+    let k=0;for(const [id,e] of old){await mcp.callTool(GC,'delete_event',{calendarId:id,eventId:e.id,notificationLevel:'NONE'});k++;m.textContent='Removing… '+k+'/'+old.length}
+    st.gSynced=0;save();gcUI();m.innerHTML='<span class="ok">Removed '+old.length+' SASMEC events from today onward.</span> Past days were left as they were.'}
+  catch(e){m.innerHTML='<span class="err">'+esc(gErr(e))+'</span>'}b.disabled=false};
+$('dlIcs').onclick=async()=>{const R=st.roster;const ev=Core.events(R,st.me,R.month,rules(),todayIso());
+  if(!ev.length){$('calMsg').textContent='No days left in this roster to remind you about.';return}
+  if(!dl){const data=Core.ics(ev,st.me);const a=document.createElement('a');const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+    a.href=ios?'data:text/calendar;charset=utf-8,'+encodeURIComponent(data):URL.createObjectURL(new Blob([data],{type:'text/calendar'}));
+    a.download='SASMEC '+st.me+' '+R.month+'.ics';document.body.appendChild(a);a.click();a.remove();
+    $('calMsg').innerHTML='<span class="ok">Saved '+ev.length+' reminders.</span> Open the file and tap “Add all”. After a roster change, delete the old SASMEC events, then add the new file.';return}
+  try{await dl.save({filename:'SASMEC '+st.me+' '+R.month+'.ics',data:Core.ics(ev,st.me)});
+    $('calMsg').innerHTML='<span class="ok">Saved '+ev.length+' reminders.</span> Open the file and tap “Add all”. After a roster change, delete the old SASMEC events, then add the new file.'}
+  catch(e){const c=e&&e.code;$('calMsg').innerHTML='<span class="err">'+(c==='declined'?'Not saved.':c==='host_unavailable'?'This app can\'t save files — open the page in a browser to save it.':c==='rate_limited'?'Please wait a moment and try again.':'Could not save the file.')+'</span>'}};
+
+const fixAD=()=>{if(!st.adFixed){st.off=String(st.off||'').split(/\s*,\s*/).filter(c=>c&&c.toUpperCase()!=='AD').join(', ');st.adFixed=1;return true}};
+let desk=null;
+function iconPng(){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,0,0,256,256);try{res(c.toDataURL('image/png'))}catch(e){res(null)}};im.onerror=()=>res(null);im.src='icon-512.png'})}
+function trayIcon(){const c=document.createElement('canvas');c.width=c.height=36;const g=c.getContext('2d');g.strokeStyle='#000';g.lineWidth=3;g.translate(18,18);for(const r of[0,Math.PI/4]){g.save();g.rotate(r);g.strokeRect(-10,-10,20,20);g.restore()}g.beginPath();g.arc(0,0,4,0,7);g.fillStyle='#000';g.fill();return c.toDataURL('image/png')}
+function dayTxt(off){const R=st.roster;if(!R||!st.me||!R.month)return'';const d=new Date();d.setDate(d.getDate()+off);const[y,m]=R.month.split('-').map(Number);if(d.getFullYear()!==y||d.getMonth()+1!==m)return'';return Core.summary(Core.dutyFor(R,st.me,d.getDate(),rules()))}
+async function macTray(){if(!desk||!desk.tray)return;try{if(await desk.permissions.state('menu-bar')!=='granted')return;const R=st.roster;let title='My Job';
+    if(R&&st.me&&R.month){const d=new Date();const[y,m]=R.month.split('-').map(Number);if(d.getFullYear()===y&&d.getMonth()+1===m){const du=Core.dutyFor(R,st.me,d.getDate(),rules());title=(du.label||'—')+(du.shift.in?' '+du.shift.in:'')}}
+    await desk.tray.set({icon:trayIcon(),title,toolTip:'Today: '+(dayTxt(0)||'—'),menu:[{label:'Today: '+(dayTxt(0)||'—').slice(0,90),enabled:false},{label:'Tomorrow: '+(dayTxt(1)||'—').slice(0,90),enabled:false},{type:'separator'},{label:'Open My Job SASMEC',click:()=>desk.window.show()}]});
+    if(R&&st.me)desk.app.dock.setBadge('').catch(()=>{})}catch(e){}}
+function fired(k){try{const f=JSON.parse(localStorage.getItem('sasmec.fired')||'{}');if(f[k])return true;f[k]=1;const keep={};Object.keys(f).slice(-200).forEach(x=>keep[x]=1);localStorage.setItem('sasmec.fired',JSON.stringify(keep))}catch(e){}return false}
+async function macTick(){if(!desk||!desk.notification||!st.roster||!st.me)return;try{if(await desk.permissions.state('notifications')!=='granted')return}catch(e){return}
+  const now=new Date();const ev=Core.events(st.roster,st.me,st.roster.month,rules());
+  for(const e of ev){const t=new Date(e.start);const diff=now-t;if(diff>=0&&diff<5*60000&&!fired(e.start+e.subject)){desk.notification.show({body:(e.subject.replace(/^SASMEC · /,'')+' — '+e.body).slice(0,300)}).catch(()=>{})}}}
+async function macInit(){try{desk=window.claude?await window.claude.use('desktop'):null}catch(e){desk=null}
+  const card=$('macCard'),btn=$('macBtn');if(!desk){card.hidden=true;return}
+  if(!desk.window){let stt='unavailable';try{stt=await desk.install.state()}catch(e){}
+    if(stt==='unavailable'){card.hidden=true;return}card.hidden=false;
+    $('macText').textContent=stt==='installed'?'My Job SASMEC is installed on this Mac.':'Install My Job SASMEC as a Mac app: its own window, Dock icon, menu-bar duty and Mac notifications for your reminders.';
+    btn.hidden=false;btn.textContent=stt==='installed'?'Open the Mac app':'Install as Mac app';
+    btn.onclick=async()=>{try{const r=stt==='installed'&&desk.install.open?await desk.install.open():await desk.install.request();$('macMsg').textContent=r==='installed'?'Installing — it will open in its own window.':r==='cancelled'?'':r==='opened'?'':'Could not install here.'}catch(e){$('macMsg').textContent='Install it from the Claude desktop app on your Mac.'}};return}
+  // inside the installed app
+  iconPng().then(p=>p&&desk.app.dock.setIcon(p).catch(()=>{}));
+  desk.window.setOptions({titleBarStyle:'hiddenInset',dragHeight:36,width:480,height:900,minWidth:380,minHeight:600}).catch(()=>{});
+  card.hidden=false;$('macText').textContent='Running as a Mac app. While it is open (or tucked in the menu bar) it sends notifications at 12:00 for tomorrow, and at your sign-in and sign-out reminder times.';
+  let ps={};try{ps=await desk.permissions.state()}catch(e){}
+  const need=['notifications','menu-bar'].filter(p=>ps[p]==='prompt'),denied=['notifications','menu-bar'].filter(p=>ps[p]==='denied');
+  if(need.length){$('macPerm').hidden=false;$('macPerm').onclick=async()=>{try{await desk.permissions.request(need)}catch(e){}$('macPerm').hidden=true;macTray();macTick()}}
+  else if(denied.length){$('macPerm').hidden=false;$('macPerm').textContent='Mac permissions…';$('macPerm').onclick=()=>desk.permissions.manage().then(macTray).catch(()=>{})}
+  macTray();macTick();setInterval(()=>{macTick();if(new Date().getSeconds()<30)macTray()},30000)}
+local(false);if(fixAD())local(true);if(st.roster)Core.clean(st.roster);if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
+(async()=>{
+  try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){}
+  try{mcp=window.claude?await window.claude.use('mcp'):null}catch(e){mcp=null}
+  macInit();
+  if(mcp){$('gSync').hidden=!!st.gOff;gcUI();if(st.gSynced&&st.roster&&st.gSyncedRoster!==st.roster.loaded){$('gMsg').hidden=false;$('gMsg').textContent='Your roster changed since the last sync — tap Sync to update Google Calendar.'}render()}
+  try{if(!window.claude)throw 0;const db=await window.claude.use('db');const user=await window.claude.use('user');
+    if(db&&user){const id=await user.id();if(id){dbDoc=db.collection('data/users/'+id).doc('state');
+      const snap=await Promise.race([dbDoc.get(),new Promise(r=>setTimeout(()=>r(null),10000))]);
+      const v=snap&&snap.exists?snap.data():null;
+      if(v&&v.json){const remote=JSON.parse(v.json);const lt=st.roster&&st.roster.loaded||0,rt=remote.roster&&remote.roster.loaded||0;
+        if(rt>=lt||!st.roster){Object.assign(st,remote);if(st.roster)Core.clean(st.roster);if(fixAD())save();else local(true);fill();render()}else save()}
+      else if(st.roster||st.link)save()}}}
+  catch(e){}
+})();
+}
+</script>
+</body>
+</html>

@@ -229,16 +229,62 @@ details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summar
 <p class="hint" style="text-align:center;margin-top:24px">Personal duty-roster helper. Not an official SASMEC @IIUM app. Your roster and settings stay on this device.</p>
 </div>
 
+<style>
+.ins{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+.ins .sh{pointer-events:auto;max-width:520px;margin:0 auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:20px;padding:18px;box-shadow:0 18px 48px rgba(0,40,38,.28);animation:insUp .35s ease-out}
+@keyframes insUp{from{transform:translateY(24px);opacity:0}}
+.ins .hd{display:flex;gap:12px;align-items:center}.ins .hd img{width:48px;height:48px;border-radius:12px;flex:none}
+.ins h3{font:700 21px/1.1 Rokkitt,Georgia,serif;margin:0}.ins .hd p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.ins ol{margin:12px 0 0;padding-left:22px;font-size:15px}.ins ol li{margin:4px 0}.ins b{font-weight:700}
+.ins .row{margin-top:14px;justify-content:flex-end}
+.ins .x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;background:none;color:var(--mut);font-size:22px;cursor:pointer;border-radius:10px}
+.ins .sh{position:relative}
+</style>
+<div class="ins" id="ins" hidden role="dialog" aria-labelledby="insT"><div class="sh">
+<button class="x" id="insX" aria-label="Close">×</button>
+<div class="hd"><img src="icon-192.png" alt=""><div><h3 id="insT">Install My Job SASMEC</h3><p id="insSub">Opens in its own window and works offline.</p></div></div>
+<ol id="insSteps"></ol>
+<div class="row"><button class="btn" id="insLater">Not now</button><button class="btn pri" id="insGo" hidden>Install</button></div>
+</div></div>
 <script>
 {
-let deferred=null;const card=document.getElementById('pwaCard'),btn=document.getElementById('pwaBtn'),txt=document.getElementById('pwaText');
-const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const $i=id=>document.getElementById(id);
+const sheet=$i('ins'),steps=$i('insSteps'),go=$i('insGo'),sub=$i('insSub'),card=$i('pwaCard'),btn=$i('pwaBtn'),txt=$i('pwaText');
+const ua=navigator.userAgent,KEY='sasmec.install';
+const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+const android=/Android/.test(ua),mac=!ios&&/Macintosh/.test(ua);
+const edge=/Edg\//.test(ua),firefox=/Firefox|FxiOS/.test(ua);
+const chromium=!ios&&/Chrome|Chromium|CriOS/.test(ua)&&!firefox;
+const safari=!chromium&&!firefox&&/Safari/.test(ua)&&!/CriOS|EdgiOS|OPiOS/.test(ua);
+const installed=()=>['standalone','fullscreen','minimal-ui','window-controls-overlay'].some(m=>matchMedia('(display-mode: '+m+')').matches)||navigator.standalone===true;
+const get=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}},put=o=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign(get(),o)))}catch(e){}};
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(!standalone){
-  if(/iPhone|iPad|iPod/.test(navigator.userAgent)){card.hidden=false;txt.textContent='In Safari, tap Share, then “Add to Home Screen”. It opens full-screen with the My Job SASMEC icon and works offline.'}
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;card.hidden=false;txt.textContent='Add My Job SASMEC to your home screen or desktop. It opens in its own window and works offline.';btn.hidden=false});
-  btn.onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;card.hidden=true};
-  addEventListener('appinstalled',()=>{card.hidden=true});
+let deferred=null;
+function guide(){
+  if(ios){const other=/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);return[(other?'Tap the <b>Share</b> button (in the address bar or the <b>⋯</b> menu).':'Tap the <b>Share</b> button at the bottom (or top) of Safari. On newer iOS, tap <b>⋯</b> first, then <b>Share</b>.'),'Scroll down and tap <b>Add to Home Screen</b>.','Make sure <b>Open as Web App</b> is on, then tap <b>Add</b>.']}
+  if(mac&&safari)return['In the menu bar, choose <b>File → Add to Dock…</b> (or click <b>Share</b>, then <b>Add to Dock</b>).','Click <b>Add</b>. My Job opens from your Dock and Launchpad.'];
+  if(android&&firefox)return['Tap the <b>⋮</b> menu.','Tap <b>Add to Home screen</b> (or <b>Install</b>), then <b>Add</b>.'];
+  if(firefox)return['Firefox on a computer can\'t install web apps.','Open this page in <b>Chrome</b> or <b>Edge</b> (or <b>Safari</b> on a Mac) and install from there.'];
+  if(android)return['Tap the <b>⋮</b> menu.','Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>.'];
+  if(edge)return['Click the <b>App available</b> icon in the address bar, or open <b>⋯ → Apps → Install this site as an app</b>.','Click <b>Install</b>.'];
+  if(chromium)return['Click the <b>install</b> icon <span aria-hidden="true">⊕</span> at the right of the address bar, or open <b>⋮ → Cast, save and share → Install page as app</b>.','Click <b>Install</b>.'];
+  if(safari)return['Choose <b>File → Add to Dock…</b>, then click <b>Add</b>.'];
+  return['Open your browser menu and look for <b>Install</b> or <b>Add to Home Screen</b>.'];
+}
+function render(){
+  if(deferred){steps.hidden=true;go.hidden=false;btn.hidden=false;sub.textContent=txt.textContent=(android?'Add it to your home screen. ':'Add it to your computer. ')+'It opens in its own window and works offline.'}
+  else{steps.hidden=false;go.hidden=true;btn.hidden=true;steps.innerHTML=guide().map(s=>'<li>'+s+'</li>').join('');sub.textContent='Opens like an app and works offline.';txt.textContent=(ios?'Add it to your home screen: ':'Install it: ')+steps.textContent.replace(/\s+/g,' ').trim()}
+}
+function hideAll(){sheet.hidden=true;card.hidden=true}
+function show(){if(installed())return;render();card.hidden=false;const s=get();if(s.installed&&!deferred)return;if(s.later&&Date.now()-s.later<7*864e5)return;sheet.hidden=false}
+function later(){sheet.hidden=true;put({later:Date.now()})}
+async function install(){if(!deferred)return;deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted'){put({installed:1});hideAll()}else render()}
+if(installed()){hideAll();put({installed:1})}else{
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;put({installed:0});show()});
+  addEventListener('appinstalled',()=>{put({installed:1});hideAll()});
+  $i('insX').onclick=$i('insLater').onclick=later;go.onclick=btn.onclick=install;
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)later()});
+  setTimeout(()=>{if(!deferred)show()},chromium&&!android?2500:1200);
 }
 }
 </script>

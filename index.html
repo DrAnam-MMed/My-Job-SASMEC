@@ -43,6 +43,11 @@ label{display:block;font-weight:600;margin:16px 0 6px;font-size:15px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:16px;box-shadow:0 1px 2px rgba(0,60,58,.04)}
 h2{font:700 24px/1.1 Rokkitt,Georgia,serif;margin:0 0 6px;letter-spacing:.2px}
 h2::after{content:"";display:block;width:36px;height:3px;background:var(--gold);border-radius:2px;margin-top:8px}
+.fold>h2{position:relative;cursor:pointer;padding-right:40px;-webkit-tap-highlight-color:transparent;user-select:none}
+.fold>h2 .chev{position:absolute;right:6px;top:4px;width:11px;height:11px;border-right:2.5px solid var(--mut);border-bottom:2.5px solid var(--mut);transform:rotate(45deg);transition:transform .2s}
+.fold.closed>h2 .chev{transform:rotate(-45deg);top:7px}
+.fold.closed>:not(h2){display:none!important}.fold.closed>h2{margin:0}
+.fold>h2:focus-visible{outline:2px solid var(--tq);outline-offset:4px;border-radius:6px}
 .err{color:var(--warn);font-weight:600}.ok{color:var(--tqd);font-weight:600}
 </style>
 </head>
@@ -637,7 +642,7 @@ $('hol').addEventListener('change',()=>{st.hol=$('hol').value;save();render()});
 $('me').addEventListener('change',()=>{st.me=$('me').value;save();render()});
 $('month').addEventListener('change',()=>{if(st.roster){st.roster.month=$('month').value;save();render()}});
 $('pick').onclick=()=>$('file').click();
-$('refresh').onclick=()=>{$('setup').scrollIntoView({behavior:'smooth',block:'start'});$('refMsg').textContent='Open the roster, download it, then choose the file.'};
+$('refresh').onclick=()=>{openCard('setup');$('setup').scrollIntoView({behavior:'smooth',block:'start'});$('refMsg').textContent='Open the roster, download it, then choose the file.'};
 $('file').addEventListener('change',async()=>{const f=$('file').files[0];if(!f)return;$('loadMsg').textContent='Reading…';
   try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const P=Core.parseWorkbook(wb,XLSX);
     P.name=f.name.replace(/\s*\(\d+\)(?=\.\w+$)/,'');P.month=Core.monthFromName(P.name)||(st.roster&&st.roster.month)||'';P.loaded=Date.now();
@@ -850,7 +855,14 @@ $('myRemList').addEventListener('click',e=>{const b=e.target.closest('[data-myre
   st.rem=myRems().filter(x=>x.id!==b.dataset.myrem);save();renderMyRem();render();$('myRemMsg').textContent=r?'Deleted “'+r.title+'”.':''});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-remt]');if(!b)return;const s0=+b.dataset.rems,all=b.dataset.rema==='1';const iso=myIso(s0);
   $('mrTitle').value=b.dataset.remt;$('mrDate').value=iso.slice(0,10);$('mrTime').value=all?'08:00':iso.slice(11,16);$('mrBefore').value=all?'0':'15';
-  $('myRemMsg').textContent='Check the time and how early to be reminded, then tap Add reminder.';$('pushCard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('mrTitle').focus({preventScroll:true}),400)});
+  $('myRemMsg').textContent='Check the time and how early to be reminded, then tap Add reminder.';openCard('pushCard');$('pushCard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('mrTitle').focus({preventScroll:true}),400)});
+// cards that start folded: tap the title to open or close
+function setFold(c,closed){c.classList.toggle('closed',closed);c.querySelector('h2').setAttribute('aria-expanded',String(!closed))}
+function openCard(id){setFold($(id),false)}
+function foldInit(){['pushCard','remCard','setup','docCard'].forEach(id=>{const c=$(id),h=c&&c.querySelector('h2');if(!h)return;c.classList.add('fold');
+  h.setAttribute('role','button');h.tabIndex=0;h.insertAdjacentHTML('beforeend','<span class="chev" aria-hidden="true"></span>');
+  setFold(c,!(id==='setup'&&(!st.roster||!st.me)));
+  h.addEventListener('click',()=>setFold(c,!c.classList.contains('closed')));h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}})})}
 $('pushOn').addEventListener('change',async e=>{const box=e.target;
   if(!box.checked){box.disabled=true;try{const sub=await pushSub();if(sub){await pushPrep();if(PUSH.url)fetch(PUSH.url+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});await sub.unsubscribe()}}catch(err){}
     st.push=0;localStorage.removeItem('sasmec.pushSig');save();box.disabled=false;pushUI('Off. No more notifications on this device.');return}
@@ -942,7 +954,7 @@ async function macInit(){try{desk=window.claude?await window.claude.use('desktop
   else if(denied.length){$('macPerm').hidden=false;$('macPerm').textContent='Mac permissions…';$('macPerm').onclick=()=>desk.permissions.manage().then(macTray).catch(()=>{})}
   macTray();macTick();setInterval(()=>{macTick();if(new Date().getSeconds()<30)macTray()},30000)}
 local(false);if(fixAD())local(true);if(st.roster)Core.clean(st.roster);if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
-if(Array.isArray(st.rem)){const cut=Date.now()-30*864e5;st.rem=st.rem.filter(r=>remAt(r)>cut)}renderMyRem();remDefaults();$('signLink').value=st.signLink||'ehr';
+if(Array.isArray(st.rem)){const cut=Date.now()-30*864e5;st.rem=st.rem.filter(r=>remAt(r)>cut)}foldInit();renderMyRem();remDefaults();$('signLink').value=st.signLink||'ehr';
 pushUI();if(st.push)pushSync(false);else pushPrep();
 // tapping a sign-in / sign-out notification opens this chooser (iPhone can't show buttons on the notification itself)
 function signSheet(on){const sh=$('signSheet');sh.hidden=!on;if(on){$('ins').hidden=true}}

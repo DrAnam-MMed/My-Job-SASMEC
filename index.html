@@ -156,6 +156,10 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
 .imp{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.imp:first-child{border-top:0}
 .imp b{display:block;font-size:15px;line-height:1.3}.imp span{color:var(--mut);font-size:13px}.imp .btn{flex:none;min-height:40px;font-size:14px;padding:0 14px}
 #impList{margin-top:6px}
+.mrRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#myRemList .imp.past{opacity:.55}
+.gev .bell{margin-left:auto;flex:none;align-self:center;min-height:36px;padding:0 10px;font-size:13px}
+.gev.mine{border-color:var(--gold)}
 </style>
 <section class="card" id="pushCard" hidden>
   <h2>Notifications</h2>
@@ -163,6 +167,17 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
   <div class="opts" style="margin-top:8px"><label class="chk"><input type="checkbox" id="pushOn"> Send reminders to this device</label></div>
   <div class="row" style="margin-top:10px"><button class="btn" id="pushTest" hidden>Send a test notification</button></div>
   <p class="hint" id="pushMsg"></p>
+  <h3 class="sub3">My reminders</h3>
+  <p class="hint">Add your own — a meeting, a course, a handover. They come as notifications when the box above is ticked, and go into the calendar file from Calendar sync.</p>
+  <div id="myRemList"></div>
+  <form id="myRemForm" autocomplete="off">
+    <label for="mrTitle">What</label><input id="mrTitle" maxlength="100" placeholder="e.g. Department meeting" required>
+    <div class="mrRow"><div><label for="mrDate">Date</label><input id="mrDate" type="date" required></div><div><label for="mrTime">Time</label><input id="mrTime" type="time" required></div></div>
+    <label for="mrBefore">Remind me</label>
+    <select id="mrBefore"><option value="0">At the time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="120">2 hours before</option><option value="1440">1 day before</option></select>
+    <div class="row" style="margin-top:12px"><button class="btn pri" type="submit">Add reminder</button></div>
+  </form>
+  <p class="hint" id="myRemMsg"></p>
 </section>
 <section class="card" id="remCard" hidden>
   <h2>Calendar sync</h2>
@@ -493,7 +508,7 @@ function ics(evts,me){const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,
   evts.forEach(e=>{if(e.allDay){L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start).slice(0,8)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+f(e.start).slice(0,8),'DTEND;VALUE=DATE:'+f(e.end).slice(0,8),
     'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT','END:VEVENT');return}
     L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;TZID=Asia/Kuala_Lumpur:'+f(e.start),'DTEND;TZID=Asia/Kuala_Lumpur:'+f(e.end),
-    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.subject),'TRIGGER:PT0M','END:VALARM','END:VEVENT')});
+    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.subject),(e.alarm?'TRIGGER:-PT'+e.alarm+'M':'TRIGGER:PT0M'),'END:VALARM','END:VEVENT')});
   L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
 // one all-day event per working / on-call / leave day, so the calendar shows the roster at a glance
 function dutyDays(R,me,ym,rules,fromDay){const[y,m]=ym.split('-').map(Number);const dim=new Date(y,m,0).getDate();const out=[];
@@ -655,7 +670,7 @@ function render(scroll){
     if(d.shift.passive){const ots=(R.detail[td]||[]).filter(c=>/elective/i.test(c.where)&&!Core.isPMcol(c.where));
       h+='<div class="jobs"><h3>From 14:00 you cover Elective OT</h3><details class="job"'+(openJobs.has(td+'|otcover')?' open':'')+' data-k="'+esc(td+'|otcover')+'"><summary><div class="ic" style="background:var(--gold);color:#241a00">OT</div><div class="jt"><b>Elective OT cover · from 14:00</b><span class="stack"><em>'+(ots.length?ots.length+' OT list'+(ots.length>1?'s':'')+' today':'No elective OT listed')+'</em></span></div><span class="chev" aria-hidden="true">›</span></summary>'+
         '<div class="crew">'+(ots.length?ots.map(c=>'<div class="brow"><h4>'+esc(cleanW(c.where))+(c.notes.length?' <span>— '+esc(c.notes.join(' '))+'</span>':'')+'</h4><div class="tags">'+c.names.map(n=>tag(n,(c.roles||{})[n])).join('')+'</div></div>').join(''):'<p class="hint">No elective OT lists on the roster this day.</p>')+'</div></details></div>'}
-    h+=impHtml(new Date(ty,tmo-1,td))+calHtml(new Date(ty,tmo-1,td));
+    h+=myRemHtml(new Date(ty,tmo-1,td))+impHtml(new Date(ty,tmo-1,td))+calHtml(new Date(ty,tmo-1,td));
     slip.innerHTML=h;
 }
   const dim=new Date(ry,rm,0).getDate();let dh='';
@@ -745,7 +760,7 @@ $('gcRemove').onclick=async()=>{if(syncing)return;const b=$('gcRemove');b.disabl
   catch(e){m.innerHTML='<span class="err">'+esc(gErr(e))+'</span>'}b.disabled=false};
 const expOpt=()=>Object.assign({n:1,i:1,o:1,a:0},st.exp);
 function expEvents(){const R=st.roster,x=expOpt();const ev=Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>x[e.key[0]]);
-  if(x.a)ev.push(...Core.dutyDays(R,st.me,R.month,rules(),todayIso().slice(0,10)));return ev.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0)}
+  if(x.a)ev.push(...Core.dutyDays(R,st.me,R.month,rules(),todayIso().slice(0,10)));ev.push(...myRemCal());return ev.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0)}
 function renderExp(){const x=expOpt();$('expOpts').querySelectorAll('input').forEach(i=>i.checked=!!x[i.dataset.x])}
 $('expOpts').addEventListener('change',e=>{const i=e.target;if(!i.dataset.x)return;st.exp=Object.assign(expOpt(),{[i.dataset.x]:i.checked?1:0});save()});
 
@@ -757,8 +772,9 @@ const PUSH={url:null,key:null,next:null,timer:0};
 async function pushPrep(){try{if(!PUSH.url){const r=await fetch('push-config.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.url)PUSH.url=String(j.url).replace(/\/$/,'')}}
     if(PUSH.url&&!PUSH.key){PUSH.key=localStorage.getItem('sasmec.vapid')||null;if(!PUSH.key){const r=await fetch(PUSH.url+'/vapid');const j=await r.json();if(j.key){PUSH.key=j.key;localStorage.setItem('sasmec.vapid',j.key)}}}}catch(e){}
   return!!(PUSH.url&&PUSH.key)}
-function pushEvents(){const R=st.roster;if(!R||!st.me||!R.month)return[];const x=expOpt(),now=Date.now();
-  return Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>!e.allDay&&x[e.key[0]]).map(e=>({t:Date.parse(e.start+'+08:00'),title:e.subject.replace(/^SASMEC · /,''),body:e.body})).filter(e=>e.t>now)}
+function pushEvents(){const R=st.roster,x=expOpt(),now=Date.now();
+  const duty=R&&st.me&&R.month?Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>!e.allDay&&x[e.key[0]]).map(e=>({t:Date.parse(e.start+'+08:00'),title:e.subject.replace(/^SASMEC · /,''),body:e.body})):[];
+  return duty.concat(myRems().map(r=>({t:remAt(r)-r.before*60000,title:r.title,body:remWhen(r)+(r.before?' · in '+BEFORE[r.before]:'')}))).filter(e=>e.t>now).sort((a,b)=>a.t-b.t)}
 const b64key=k=>{const s=atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))};
 async function pushSub(){const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
 const when=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -774,6 +790,31 @@ function pushUI(msg){const on=!!st.push;$('pushOn').checked=on;$('pushTest').hid
   if(msg!==undefined){$('pushMsg').innerHTML=msg;return}
   if(!pushCan()){$('pushMsg').innerHTML=onIOS&&!asApp()?'Add My Job to your Home Screen first (Share → Add to Home Screen), open it from there, then turn this on.':'This browser can’t show notifications.';return}
   $('pushMsg').innerHTML=!on?'':PUSH.n===undefined?'On.':PUSH.n?'<span class="ok">On.</span> '+PUSH.n+' reminder'+(PUSH.n===1?'':'s')+' scheduled. Next: '+esc(when(PUSH.next))+'.':'<span class="ok">On.</span> No reminders left in this roster — load next month’s roster to get more.'}
+// own reminders: st.rem=[{id,title,at:'YYYY-MM-DDTHH:MM' (Malaysia time),before:minutes}]
+const BEFORE={5:'5 minutes',15:'15 minutes',30:'30 minutes',60:'1 hour',120:'2 hours',1440:'1 day'};
+const myRems=()=>(st.rem=Array.isArray(st.rem)?st.rem:[]);
+const remAt=r=>Date.parse(r.at+':00+08:00');
+const myIso=ms=>{const d=new Date(ms+8*3600e3);return d.toISOString().slice(0,16)};
+const remWhen=r=>new Date(remAt(r)).toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function myRemCal(){const now=Date.now();return myRems().filter(r=>remAt(r)>now).map(r=>{const end=myIso(remAt(r)+15*60000);
+  return{key:'m'+r.id,start:r.at+':00',end:end+':00',subject:'SASMEC · '+r.title,body:'My reminder'+(r.before?' · alert '+BEFORE[r.before]+' before':''),alarm:r.before}})}
+function renderMyRem(){const now=Date.now();const list=myRems().slice().sort((a,b)=>a.at<b.at?-1:1);
+  $('myRemList').innerHTML=list.map(r=>{const past=remAt(r)<now;return'<div class="imp'+(past?' past':'')+'"><div><b>'+esc(r.title)+'</b><span>'+esc(remWhen(r))+' · '+(r.before?esc(BEFORE[r.before])+' before':'at the time')+(past?' · done':'')+'</span></div><button class="btn" data-myrem="'+esc(r.id)+'" aria-label="Delete '+esc(r.title)+'">Delete</button></div>'}).join('')}
+function myRemHtml(day){const ds=day.getFullYear()+'-'+String(day.getMonth()+1).padStart(2,'0')+'-'+String(day.getDate()).padStart(2,'0');
+  const list=myRems().filter(r=>r.at.slice(0,10)===ds).sort((a,b)=>a.at<b.at?-1:1);if(!list.length)return'';
+  return'<div class="gcal"><h3><span>My reminders</span></h3>'+list.map(r=>'<div class="gev mine"><div class="gt">'+esc(r.at.slice(11,16))+'<small>'+(r.before?esc(BEFORE[r.before])+' before':'')+'</small></div><div><b>'+esc(r.title)+'</b></div></div>').join('')+'</div>'}
+function remDefaults(){const t=new Date(Date.now()+8*3600e3+3600e3);$('mrDate').value=t.toISOString().slice(0,10);$('mrTime').value=t.toISOString().slice(11,13)+':00'}
+$('myRemForm').addEventListener('submit',e=>{e.preventDefault();const title=$('mrTitle').value.trim(),d=$('mrDate').value,t=$('mrTime').value,before=+$('mrBefore').value||0;
+  if(!title||!/^\d{4}-\d\d-\d\d$/.test(d)||!/^\d\d:\d\d/.test(t)){$('myRemMsg').innerHTML='<span class="err">Fill in what, date and time.</span>';return}
+  const r={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,at:d+'T'+t.slice(0,5),before};
+  if(remAt(r)-before*60000<Date.now()){$('myRemMsg').innerHTML='<span class="err">That alert time has already passed.</span>';return}
+  myRems().push(r);save();renderMyRem();render();$('mrTitle').value='';
+  $('myRemMsg').innerHTML='<span class="ok">Added.</span> '+(st.push?'You\'ll get a notification '+(before?BEFORE[before]+' before':'at '+r.at.slice(11,16))+'.':'Tick “Send reminders to this device” above to get it as a notification.')});
+$('myRemList').addEventListener('click',e=>{const b=e.target.closest('[data-myrem]');if(!b)return;const r=myRems().find(x=>x.id===b.dataset.myrem);
+  st.rem=myRems().filter(x=>x.id!==b.dataset.myrem);save();renderMyRem();render();$('myRemMsg').textContent=r?'Deleted “'+r.title+'”.':''});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-remt]');if(!b)return;const s0=+b.dataset.rems,all=b.dataset.rema==='1';const iso=myIso(s0);
+  $('mrTitle').value=b.dataset.remt;$('mrDate').value=iso.slice(0,10);$('mrTime').value=all?'08:00':iso.slice(11,16);$('mrBefore').value=all?'0':'15';
+  $('myRemMsg').textContent='Check the time and how early to be reminded, then tap Add reminder.';$('pushCard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('mrTitle').focus({preventScroll:true}),400)});
 $('pushOn').addEventListener('change',async e=>{const box=e.target;
   if(!box.checked){box.disabled=true;try{const sub=await pushSub();if(sub){await pushPrep();if(PUSH.url)fetch(PUSH.url+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});await sub.unsubscribe()}}catch(err){}
     st.push=0;localStorage.removeItem('sasmec.pushSig');save();box.disabled=false;pushUI('Off. No more notifications on this device.');return}
@@ -792,7 +833,7 @@ $('pushTest').onclick=async()=>{const b=$('pushTest');b.disabled=true;$('pushMsg
     pushUI(j.ok?'<span class="ok">Sent.</span> It should arrive in a few seconds.':'<span class="err">The test didn’t go through. Turn notifications off and on again.</span>')}
   catch(e){pushUI('<span class="err">Could not send a test. Check your internet connection.</span>')}
   b.disabled=false};
-$('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!x.o&&!x.a){$('calMsg').innerHTML='<span class="err">Tick at least one kind of event above.</span>';return}
+$('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!x.o&&!x.a&&!myRemCal().length){$('calMsg').innerHTML='<span class="err">Tick at least one kind of event above.</span>';return}
   const ev=expEvents();
   if(!ev.length){$('calMsg').textContent='No days left in this roster to add.';return}
   if(!dl){const data=Core.ics(ev,st.me);const a=document.createElement('a');const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -824,7 +865,7 @@ function impHtml(day){const I=st.imp;if(!I||!I.files||!I.files.length)return'';
   const list=I.ev.filter(x=>x.s<d1&&(x.e>d0||(x.e===x.s&&x.s>=d0))).sort((a,b)=>(b.all-a.all)||(a.s-b.s));
   const tm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   return'<div class="gcal"><h3><span>From your calendar</span></h3>'+(list.length?list.map(x=>{const multi=x.all&&(x.e-x.s)>864e5;
-    return'<div class="gev"><div class="gt">'+(x.all?'All day'+(multi?'<small>until '+esc(new Date(x.e-864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+'</small>':''):esc(tm(x.s))+'<small>'+esc(x.e-x.s>=864e5?'multi-day':x.e>x.s?'– '+tm(x.e):'')+'</small>')+'</div><div><b>'+esc(x.t)+'</b>'+(x.loc?'<span>'+esc(x.loc)+'</span>':'')+'</div></div>'}).join(''):'<p class="hint">Nothing from your calendar this day.</p>')+'</div>'}
+    return'<div class="gev"><div class="gt">'+(x.all?'All day'+(multi?'<small>until '+esc(new Date(x.e-864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+'</small>':''):esc(tm(x.s))+'<small>'+esc(x.e-x.s>=864e5?'multi-day':x.e>x.s?'– '+tm(x.e):'')+'</small>')+'</div><div><b>'+esc(x.t)+'</b>'+(x.loc?'<span>'+esc(x.loc)+'</span>':'')+'</div>'+(x.s>Date.now()-864e5?'<button class="btn bell" data-remt="'+esc(x.t)+'" data-rems="'+x.s+'" data-rema="'+(x.all?1:0)+'">Remind me</button>':'')+'</div>'}).join(''):'<p class="hint">Nothing from your calendar this day.</p>')+'</div>'}
 
 const fixAD=()=>{if(!st.adFixed){st.off=String(st.off||'').split(/\s*,\s*/).filter(c=>c&&c.toUpperCase()!=='AD').join(', ');st.adFixed=1;return true}};
 let desk=null;
@@ -856,6 +897,7 @@ async function macInit(){try{desk=window.claude?await window.claude.use('desktop
   else if(denied.length){$('macPerm').hidden=false;$('macPerm').textContent='Mac permissions…';$('macPerm').onclick=()=>desk.permissions.manage().then(macTray).catch(()=>{})}
   macTray();macTick();setInterval(()=>{macTick();if(new Date().getSeconds()<30)macTray()},30000)}
 local(false);if(fixAD())local(true);if(st.roster)Core.clean(st.roster);if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
+if(Array.isArray(st.rem)){const cut=Date.now()-30*864e5;st.rem=st.rem.filter(r=>remAt(r)>cut)}renderMyRem();remDefaults();
 pushUI();if(st.push)pushSync(false);else pushPrep();
 (async()=>{
   try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){}

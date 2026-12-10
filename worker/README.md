@@ -9,8 +9,8 @@ A small Cloudflare Worker that sends the app's reminders as push notifications w
 
 Endpoints: `GET /vapid`, `POST /sub {sub, ev:[{t,title,body}]}`, `POST /unsub {endpoint}`, `POST /test {endpoint}`.
 
-## Updating it
+## Deploying
 
-Cloudflare dashboard → Workers & Pages → `sasmec-push` → Edit code, paste `src/index.js`, Deploy.
-Settings it needs: KV binding `PUSH` → namespace `sasmec-push`; trigger `* * * * *`.
-With wrangler instead: put the namespace id in `wrangler.toml` and run `npx wrangler deploy` here.
+`.github/workflows/push-server.yml` deploys it on every change to `worker/` on main (or run it by hand from the Actions tab).
+It needs one repository secret, `CLOUDFLARE_API_TOKEN` (Cloudflare token template "Edit Cloudflare Workers").
+It creates the KV namespace and a workers.dev address if missing, deploys, and writes `push-config.json` for the app.

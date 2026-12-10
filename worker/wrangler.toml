@@ -1,4 +1,4 @@
-# Deployed from the Cloudflare dashboard (see README.md). KV_ID is the id of the "sasmec-push" KV namespace.
+# The deploy workflow (.github/workflows/push-server.yml) fills in the storage id below.
 name = "sasmec-push"
 main = "src/index.js"
 compatibility_date = "2026-11-01"

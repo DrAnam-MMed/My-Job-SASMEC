@@ -157,6 +157,13 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
 .imp b{display:block;font-size:15px;line-height:1.3}.imp span{color:var(--mut);font-size:13px}.imp .btn{flex:none;min-height:40px;font-size:14px;padding:0 14px}
 #impList{margin-top:6px}
 </style>
+<section class="card" id="pushCard" hidden>
+  <h2>Notifications</h2>
+  <p class="hint">Get your reminders as notifications on this phone, even when the app is closed. Choose which reminders under Calendar sync below.</p>
+  <div class="opts" style="margin-top:8px"><label class="chk"><input type="checkbox" id="pushOn"> Send reminders to this device</label></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="pushTest" hidden>Send a test notification</button></div>
+  <p class="hint" id="pushMsg"></p>
+</section>
 <section class="card" id="remCard" hidden>
   <h2>Calendar sync</h2>
   <h3 class="sub3">Send reminders to my calendar</h3>
@@ -170,11 +177,6 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
   <div class="row" style="margin-top:14px"><button class="btn pri" id="gSync" hidden>Sync to Google Calendar</button><button class="btn gold" id="dlIcs">Add to my calendar</button></div>
   <p class="hint" id="gMsg" hidden></p>
   <p class="hint" id="calMsg">Saves a calendar file for the rest of this month — open it and tap “Add all”. Works with Apple, Google and Outlook calendars.</p>
-  <h3 class="sub3">Notifications on this phone</h3>
-  <p class="hint">Get the reminders ticked above as notifications, even when the app is closed.</p>
-  <div class="opts" style="margin-top:8px"><label class="chk"><input type="checkbox" id="pushOn"> Send reminders to this device</label></div>
-  <div class="row" style="margin-top:10px"><button class="btn" id="pushTest" hidden>Send a test notification</button></div>
-  <p class="hint" id="pushMsg"></p>
   <h3 class="sub3">Bring events in from my calendar</h3>
   <p class="hint">Choose a calendar file (.ics). Its events show on each day's pass, under your duty. They stay on this device.</p>
   <div class="row" style="margin-top:10px"><button class="btn" id="impPick">Choose a calendar file</button><input type="file" id="impFile" accept=".ics,.ical,.ifb,text/calendar" multiple hidden></div>
@@ -626,7 +628,7 @@ function render(scroll){
   $('me').innerHTML=R?'<option value="">Choose your name…</option>'+R.staff.map(n=>'<option'+(n===me?' selected':'')+'>'+esc(n)+'</option>').join(''):'<option value="">Load the roster first</option>';
   $('month').value=R&&R.month||'';
   const slip=$('slip');
-  if(!R||!me||!R.month){slip.style.removeProperty('--k');slip.innerHTML='<div class="empty"><b>Welcome</b>'+(!R?'Paste this month\'s roster link under “Update the roster”, then follow the three steps.':!me?'Now choose your name under “Update the roster”.':'Set the roster month below.')+'</div>';$('monthCard').hidden=$('remCard').hidden=$('nav').hidden=$('docCard').hidden=true;$('sub').textContent='Your duty today';return}
+  if(!R||!me||!R.month){slip.style.removeProperty('--k');slip.innerHTML='<div class="empty"><b>Welcome</b>'+(!R?'Paste this month\'s roster link under “Update the roster”, then follow the three steps.':!me?'Now choose your name under “Update the roster”.':'Set the roster month below.')+'</div>';$('monthCard').hidden=$('remCard').hidden=$('pushCard').hidden=$('nav').hidden=$('docCard').hidden=true;$('sub').textContent='Your duty today';return}
   const[ry,rm]=R.month.split('-').map(Number);const tm=viewDate();const[ty,tmo,td]=ymd(tm);
   const now=new Date();const diff=Math.round((new Date(ty,tmo-1,td)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
   const rel=diff===0?'Today · ':diff===1?'Tomorrow · ':diff===-1?'Yesterday · ':'';
@@ -661,7 +663,7 @@ function render(scroll){
     const[ny,nm,nd]=ymd(new Date());
     dh+='<button type="button" class="day'+(ny===ry&&nm===rm&&nd===i?' tm':'')+(ty===ry&&tmo===rm&&td===i?' sel':'')+'" style="--k:'+kc+'" id="d'+i+'" data-d="'+i+'" aria-pressed="'+(ty===ry&&tmo===rm&&td===i)+'"><small>'+wd+' '+i+'</small><b>'+esc(c)+'</b><i></i></button>'}
   $('days').innerHTML=dh;$('monthTitle').textContent=new Date(ry,rm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' — '+me;
-  $('monthCard').hidden=$('remCard').hidden=false;$('docCard').hidden=false;renderDir();renderExp();renderImp();
+  $('monthCard').hidden=$('remCard').hidden=$('pushCard').hidden=false;$('docCard').hidden=false;renderDir();renderExp();renderImp();
   const t=$('d'+td);if(t&&ty===ry&&tmo===rm){const box=$('days');const x=t.offsetLeft-box.offsetLeft-80;if(x<box.scrollLeft||x>box.scrollLeft+box.clientWidth-150)box.scrollLeft=Math.max(0,x)}
   $('sub').textContent='Roster: '+(R.name||R.month)+' · loaded '+new Date(R.loaded).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   const lines=[];for(let i=1;i<=dim;i++)if(R.prelim[i])lines.push(i+': '+Core.summary(Core.dutyFor(R,me,i,rules())));

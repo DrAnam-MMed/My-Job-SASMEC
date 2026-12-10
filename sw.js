@@ -1,5 +1,5 @@
 // My Job SASMEC — offline support. Bump VERSION when you upload a new index.html.
-const VERSION = 'myjob-v6';
+const VERSION = 'myjob-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -27,17 +27,22 @@ self.addEventListener('fetch', e => {
   })));
 });
 // Push notifications from the push server (worker/): show every message, open the app when tapped.
+const SIGN = { ehr: 'https://ehr.sasmec.edu.my/loginntv2.asp', huris: 'https://sso.iium.edu.my:8448/cas/login?service=https%3A%2F%2Fhuris.iium.edu.my%2Fonline%2Fj_spring_cas_security_check' };
 self.addEventListener('push', e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch (err) { m = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(m.title || 'My Job SASMEC', {
-    body: m.body || '', tag: m.tag || undefined, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: './' },
-  }));
+  const sign = !!m.sign || /^Sign (in|out)\b/.test(m.title || '');
+  const opt = { body: m.body || '', tag: m.tag || undefined, icon: 'icon-192.png', badge: 'icon-192.png', data: { sign } };
+  // Buttons show on Android and computers; iPhone ignores them, so a tap opens the app's eHR / HURIS chooser instead.
+  if (sign) opt.actions = [{ action: 'ehr', title: 'eHR' }, { action: 'huris', title: 'HURIS' }];
+  e.waitUntil(self.registration.showNotification(m.title || 'My Job SASMEC', opt));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  if (SIGN[e.action]) { e.waitUntil(self.clients.openWindow(SIGN[e.action])); return; }
+  const sign = e.notification.data && e.notification.data.sign;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) if ('focus' in c) return c.focus();
-    return self.clients.openWindow('./');
+    for (const c of list) if ('focus' in c) { if (sign) c.postMessage({ sign: 1 }); return c.focus(); }
+    return self.clients.openWindow(sign ? './#sign' : './');
   }));
 });

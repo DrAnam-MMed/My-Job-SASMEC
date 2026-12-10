@@ -109,7 +109,7 @@ async function dropId(kv, id) { const l = await ids(kv); if (l.includes(id)) awa
 const okSub = s => s && typeof s.endpoint === 'string' && /^https:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth;
 const clean = ev => (Array.isArray(ev) ? ev : [])
   .filter(e => e && Number.isFinite(e.t))
-  .map(e => ({ t: Math.round(e.t / 60000) * 60000, title: String(e.title || '').slice(0, 120), body: String(e.body || '').slice(0, 300) }))
+  .map(e => ({ t: Math.round(e.t / 60000) * 60000, title: String(e.title || '').slice(0, 120), body: String(e.body || '').slice(0, 300), sign: e.sign ? 1 : 0 }))
   .filter(e => e.t > Date.now() - 60000)
   .sort((a, b) => a.t - b.t)
   .slice(0, MAX_EVENTS);
@@ -164,7 +164,7 @@ export async function tick(env, when, fetcher = fetch) {
     const due = rec.ev.filter(e => e.t <= when && e.t > when - 60000);
     for (const e of due) {
       try {
-        const status = await sendPush(rec.sub, { title: e.title, body: e.body, tag: 'r' + e.t }, keys, fetcher);
+        const status = await sendPush(rec.sub, { title: e.title, body: e.body, tag: 'r' + e.t, sign: e.sign ? 1 : 0 }, keys, fetcher);
         sent.push({ id, t: e.t, status });
         if (status === 404 || status === 410) { await dropId(kv, id); break; }
       } catch (err) { sent.push({ id, t: e.t, error: String(err) }); }

@@ -62,6 +62,7 @@ header .in{position:relative;max-width:640px;margin:0 auto;display:flex;gap:14px
 header h1{font:700 32px/1.02 Rokkitt,Georgia,serif;margin:2px 0 0}
 header h1{font-size:min(32px,7.6vw)}
 header p{margin:6px 0 0;color:#d9f2f1;font-size:14px}header #sub:empty{display:none}
+.privacy{margin:24px auto 0;max-width:520px;text-align:center;color:var(--mut);font-size:13px;line-height:1.5}.privacy b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}.privacy p{margin:6px 0 0}
 header .ava{app-region:no-drag;-webkit-app-region:no-drag;position:relative;margin-left:auto;flex:none;align-self:center;width:56px;height:56px;border-radius:50%;padding:0;border:2px dashed rgba(255,255,255,.7);background:rgba(255,255,255,.12);cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent}
 header .ava .ph{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
 header .ava .plus{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#241a00;font:700 16px/20px Figtree,sans-serif;text-align:center}
@@ -310,7 +311,10 @@ details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summar
   </details>
 </section>
 <section class="card" id="pwaCard" hidden><h2>Install the app</h2><p class="hint" id="pwaText"></p><div class="row" style="margin-top:12px"><button class="btn pri" id="pwaBtn" hidden>Install My Job SASMEC</button></div></section>
-<p class="hint" style="text-align:center;margin-top:24px">Personal duty-roster helper. Not an official SASMEC @IIUM app. Your roster and settings stay on this device.</p>
+<div class="privacy"><b>Your data stays on this device</b>
+  <p>Your roster file, settings, the reminders and events you add, and your profile picture are stored only on this phone. They are not uploaded or shared with anyone.</p>
+  <p>The one exception: if you turn on notifications, the time, title and short note of each upcoming reminder are sent to this app's own notification server, only so it can send them to this phone. Turning notifications off removes them from the server.</p>
+  <p>Personal duty-roster helper. Not an official SASMEC @IIUM app.</p></div>
 </div>
 
 <style>

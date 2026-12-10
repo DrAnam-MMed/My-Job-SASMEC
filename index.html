@@ -160,6 +160,7 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
 .imp{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.imp:first-child{border-top:0}
 .imp b{display:block;font-size:15px;line-height:1.3}.imp span{color:var(--mut);font-size:13px}.imp .btn{flex:none;min-height:40px;font-size:14px;padding:0 14px}
 #impList{margin-top:6px}
+.rmv{margin-top:10px}.rmv p{margin:8px 0 0}
 .mrRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #myRemList .imp.past{opacity:.55}
 .gev .bell{margin-left:auto;flex:none;align-self:center;min-height:36px;padding:0 10px;font-size:13px}
@@ -198,6 +199,22 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
   <div class="row" style="margin-top:14px"><button class="btn pri" id="gSync" hidden>Sync to Google Calendar</button><button class="btn gold" id="dlIcs">Add to my calendar</button></div>
   <p class="hint" id="gMsg" hidden></p>
   <p class="hint" id="calMsg">Saves a calendar file for the rest of this month — open it and tap “Add all”. Works with Apple, Google and Outlook calendars.</p>
+  <p class="hint">Tip: put the events in their own calendar called “SASMEC”. Then you can remove them all in one go later (see below).</p>
+  <h3 class="sub3">Remove app events from my calendar</h3>
+  <p class="hint">A calendar file can add events, but iPhone and Google Calendar can't use a file to delete them. Here is what works:</p>
+  <details class="rmv"><summary>iPhone (Apple Calendar)</summary>
+    <p class="hint"><b>If they're in a “SASMEC” calendar:</b> open Calendar → <b>Calendars</b> → tap <b>ⓘ</b> next to SASMEC → <b>Delete Calendar</b>. Everything from the app goes at once.</p>
+    <p class="hint"><b>If they're in your main calendar:</b> tap the search icon, type <b>SASMEC</b>, then open each event and tap <b>Delete Event</b>. Apple has no way to delete many at once.</p>
+    <p class="hint"><b>Next time:</b> make the calendar first (Calendars → <b>Add Calendar</b> → “SASMEC”), then choose it when you add the file.</p></details>
+  <details class="rmv"><summary>Google Calendar</summary>
+    <p class="hint"><b>If they're in a “SASMEC” calendar:</b> on a computer open calendar.google.com → <b>Settings</b> → pick SASMEC on the left → <b>Remove calendar</b> → <b>Delete</b>.</p>
+    <p class="hint"><b>If they're in your main calendar:</b> search <b>SASMEC</b> and delete the events one by one.</p>
+    <p class="hint"><b>Next time:</b> <b>Settings → Add calendar → Create new calendar</b> called “SASMEC”, then in <b>Import</b> choose it under “Add to calendar”.</p></details>
+  <details class="rmv"><summary>Outlook</summary>
+    <p class="hint">Save the removal file below and open it in Outlook (Windows or Mac). It cancels the events this app added for the current roster.</p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="dlCancel">Save removal file</button></div>
+    <p class="hint" id="cancelMsg"></p>
+    <p class="hint">If anything is left, search <b>SASMEC</b> in the calendar, switch to list view, select them all and press <b>Delete</b>.</p></details>
   <h3 class="sub3">Bring events in from my calendar</h3>
   <p class="hint">Choose a calendar file (.ics). Its events show on each day's pass, under your duty. They stay on this device.</p>
   <div class="row" style="margin-top:10px"><button class="btn" id="impPick">Choose a calendar file</button><input type="file" id="impFile" accept=".ics,.ical,.ifb,text/calendar" multiple hidden></div>
@@ -516,15 +533,15 @@ function events(R,me,ym,rules,fromDate){
         out.push({key:w+d,start:f(st),end:f(en),subject:'SASMEC · Sign '+(w==='i'?'in':'out')+' at '+t+(n?' (next day)':'')+(tag?' · '+tag:''),body:summary(du)})};
       add(du.shift.in,'i');add(du.shift.out,'o',du.shift.next?1:0)}}
   return fromDate?out.filter(e=>e.start>=fromDate):out}
-function ics(evts,me){const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+function ics(evts,me,cancel){const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
   const f=s=>s.replace(/[-:]/g,'').slice(0,15);const now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const fold=l=>{const o=[];while(l.length>60){o.push(l.slice(0,60));l=' '+l.slice(60)}o.push(l);return o.join('\r\n')};
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SASMEC Anaesthesiology//Roster//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:My Job SASMEC',
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SASMEC Anaesthesiology//Roster//EN','CALSCALE:GREGORIAN',cancel?'METHOD:CANCEL':'METHOD:PUBLISH','X-WR-CALNAME:My Job SASMEC',
    'BEGIN:VTIMEZONE','TZID:Asia/Kuala_Lumpur','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:MYT','END:STANDARD','END:VTIMEZONE'];
   evts.forEach(e=>{if(e.allDay){L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start).slice(0,8)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+f(e.start).slice(0,8),'DTEND;VALUE=DATE:'+f(e.end).slice(0,8),
-    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT','END:VEVENT');return}
+    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT');if(cancel)L.push('STATUS:CANCELLED','SEQUENCE:1');L.push('END:VEVENT');return}
     L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;TZID=Asia/Kuala_Lumpur:'+f(e.start),'DTEND;TZID=Asia/Kuala_Lumpur:'+f(e.end),
-    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.subject),(e.alarm?'TRIGGER:-PT'+e.alarm+'M':'TRIGGER:PT0M'),'END:VALARM','END:VEVENT')});
+    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT');if(cancel){L.push('STATUS:CANCELLED','SEQUENCE:1','END:VEVENT');return}L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.subject),(e.alarm?'TRIGGER:-PT'+e.alarm+'M':'TRIGGER:PT0M'),'END:VALARM','END:VEVENT')});
   L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
 // one all-day event per working / on-call / leave day, so the calendar shows the roster at a glance
 function dutyDays(R,me,ym,rules,fromDay){const[y,m]=ym.split('-').map(Number);const dim=new Date(y,m,0).getDate();const out=[];
@@ -862,6 +879,15 @@ $('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!
   try{await dl.save({filename:'SASMEC '+st.me+' '+R.month+'.ics',data:Core.ics(ev,st.me)});
     $('calMsg').innerHTML='<span class="ok">Saved '+ev.length+' calendar events.</span> Open the file and tap “Add all”. After a roster change, delete the old SASMEC events, then add the new file.'}
   catch(e){const c=e&&e.code;$('calMsg').innerHTML='<span class="err">'+(c==='declined'?'Not saved.':c==='host_unavailable'?'This app can\'t save files — open the page in a browser to save it.':c==='rate_limited'?'Please wait a moment and try again.':'Could not save the file.')+'</span>'}};
+
+// removal file: the same event ids as every export from this roster, marked cancelled (Outlook removes them)
+$('dlCancel').onclick=async()=>{const R=st.roster;const m=$('cancelMsg');if(!R||!st.me||!R.month){m.textContent='Load the roster first.';return}
+  const ev=Core.events(R,st.me,R.month,rules()).concat(Core.dutyDays(R,st.me,R.month,rules()),myRems().map(r=>({key:'m'+r.id,start:r.at+':00',end:myIso(remAt(r)+15*60000)+':00',subject:'SASMEC · '+r.title,body:''})));
+  const data=Core.ics(ev,st.me,true),name='SASMEC remove '+st.me+' '+R.month+'.ics';
+  try{if(dl)await dl.save({filename:name,data});else{const a=document.createElement('a');const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+      a.href=ios?'data:text/calendar;charset=utf-8,'+encodeURIComponent(data):URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+    m.innerHTML='<span class="ok">Saved.</span> Open it in Outlook and choose <b>Remove from Calendar</b>. Events added from an older version of the roster may need deleting by hand.'}
+  catch(e){m.innerHTML='<span class="err">Could not save the file.</span>'}};
 
 // import events from a calendar file
 const imp=()=>st.imp=st.imp&&st.imp.files?st.imp:{files:[],ev:[]};

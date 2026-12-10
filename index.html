@@ -60,14 +60,24 @@ header .in{position:relative;max-width:640px;margin:0 auto;display:flex;gap:14px
 .mark{flex:none;width:56px;height:56px;border-radius:14px;box-shadow:0 6px 16px rgba(0,40,38,.3),0 0 0 1.5px rgba(255,255,255,.35)}.mark svg{display:block}
 .eyebrow{font-size:13px;color:#cdeeed;font-weight:600}
 header h1{font:700 32px/1.02 Rokkitt,Georgia,serif;margin:2px 0 0}
-header p{margin:6px 0 0;color:#d9f2f1;font-size:14px}
+header h1{font-size:min(32px,7.6vw)}
+header p{margin:6px 0 0;color:#d9f2f1;font-size:14px}header #sub:empty{display:none}
+.privacy{margin:24px auto 0;max-width:520px;text-align:center;color:var(--mut);font-size:13px;line-height:1.5}.privacy b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}.privacy p{margin:6px 0 0}
+header .ava{app-region:no-drag;-webkit-app-region:no-drag;position:relative;margin-left:auto;flex:none;align-self:center;width:56px;height:56px;border-radius:50%;padding:0;border:2px dashed rgba(255,255,255,.7);background:rgba(255,255,255,.12);cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent}
+header .ava .ph{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+header .ava .plus{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#241a00;font:700 16px/20px Figtree,sans-serif;text-align:center}
+header .ava.has{border:2px solid var(--gold);background:none;box-shadow:0 4px 14px rgba(0,40,38,.35)}header .ava.has .ph,header .ava.has .plus{display:none}
+header .ava img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+header .ava:focus-visible{outline:2px solid #fff;outline-offset:3px}
 header .goldline{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--gold)}
 </style>
 <header>
   <svg class="lat" aria-hidden="true"><defs><pattern id="st" width="56" height="56" patternUnits="userSpaceOnUse"><g fill="none" stroke="#fff" stroke-width="1.2"><rect x="16" y="16" width="24" height="24"/><rect x="16" y="16" width="24" height="24" transform="rotate(45 28 28)"/><circle cx="28" cy="28" r="4"/><path d="M0 0L8 8M56 0L48 8M0 56L8 48M56 56L48 48"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#st)"/></svg>
   <div class="in">
     <div class="mark"><svg viewBox="0 0 512 512" width="56" height="56" aria-hidden="true"> <defs> <linearGradient id="lgbg" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#00a6a2"/> <stop offset=".55" stop-color="#00918e"/> <stop offset="1" stop-color="#005f5c"/> </linearGradient> <linearGradient id="lggd" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#f0c040"/> <stop offset="1" stop-color="#d59f0f"/> </linearGradient> <linearGradient id="lgdr" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#ffffff"/> <stop offset="1" stop-color="#dff4f3"/> </linearGradient> </defs> <rect width="512" height="512" rx="112" fill="url(#lgbg)"/> <!-- eight-point star (rub el hizb) --> <g fill="none" stroke="url(#lggd)" stroke-width="14" stroke-linejoin="round"> <rect x="131" y="131" width="250" height="250" rx="10"/> <rect x="131" y="131" width="250" height="250" rx="10" transform="rotate(45 256 256)"/> </g> <!-- anaesthetic drop --> <path d="M256 128 C256 128 172 226 172 290 a84 84 0 0 0 168 0 C340 226 256 128 256 128Z" fill="url(#lgdr)"/> <!-- heartbeat line --> <path d="M124 300 H196 l18 -40 l26 92 l30 -150 l24 128 l16 -30 H388" fill="none" stroke="#d59f0f" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/> <path d="M196 300 l18 -40 l26 92 l30 -150 l24 128 l16 -30" fill="none" stroke="#006c6a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#lgclip)"/> <clipPath id="lgclip"><path d="M256 128 C256 128 172 226 172 290 a84 84 0 0 0 168 0 C340 226 256 128 256 128Z"/></clipPath> </svg></div>
-    <div><div class="eyebrow">SASMEC @IIUM · Department of Anaesthesiology</div><h1>My Job SASMEC</h1><p id="sub">Your duty today</p></div>
+    <div><div class="eyebrow">SASMEC @IIUM · Department of Anaesthesiology</div><h1>My Job SASMEC</h1><p id="sub"></p></div>
+    <button class="ava" id="ava" type="button" aria-label="Add a profile picture"><svg class="ph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg><img alt="" hidden><span class="plus" aria-hidden="true">+</span></button>
+    <input type="file" id="avaFile" accept="image/*" hidden>
   </div>
   <div class="goldline"></div>
 </header>
@@ -301,7 +311,10 @@ details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summar
   </details>
 </section>
 <section class="card" id="pwaCard" hidden><h2>Install the app</h2><p class="hint" id="pwaText"></p><div class="row" style="margin-top:12px"><button class="btn pri" id="pwaBtn" hidden>Install My Job SASMEC</button></div></section>
-<p class="hint" style="text-align:center;margin-top:24px">Personal duty-roster helper. Not an official SASMEC @IIUM app. Your roster and settings stay on this device.</p>
+<div class="privacy"><b>Your data stays on this device</b>
+  <p>Your roster file, settings, the reminders and events you add, and your profile picture are stored only on this phone. They are not uploaded or shared with anyone.</p>
+  <p>The one exception: if you turn on notifications, the time, title and short note of each upcoming reminder are sent to this app's own notification server, only so it can send them to this phone. Turning notifications off removes them from the server.</p>
+  <p>Personal duty-roster helper. Not an official SASMEC @IIUM app.</p></div>
 </div>
 
 <style>
@@ -315,7 +328,13 @@ details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summar
 .ins .x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;background:none;color:var(--mut);font-size:22px;cursor:pointer;border-radius:10px}
 .ins .sh{position:relative}
 </style>
-<style>#signSheet{z-index:60}#signSheet:not([hidden])~#ins{display:none}#signSheet h3{margin-bottom:4px}#signSheet .big{display:grid;gap:10px;margin-top:14px}#signSheet .big .btn{min-height:58px;font-size:18px}#signSheet .big small{display:block;font-weight:500;font-size:13px;opacity:.85}#signSheet .big .btn{flex-direction:column;gap:0}</style>
+<style>#signSheet{z-index:60}#avaSheet{z-index:60}#avaSheet .row .btn{flex:1 1 140px}#avaSheet:not([hidden])~#ins{display:none}#signSheet:not([hidden])~#ins{display:none}#signSheet h3{margin-bottom:4px}#signSheet .big{display:grid;gap:10px;margin-top:14px}#signSheet .big .btn{min-height:58px;font-size:18px}#signSheet .big small{display:block;font-weight:500;font-size:13px;opacity:.85}#signSheet .big .btn{flex-direction:column;gap:0}</style>
+<div class="ins" id="avaSheet" hidden role="dialog" aria-labelledby="avaT"><div class="sh">
+  <button class="x" id="avaX" aria-label="Close">×</button>
+  <h3 id="avaT">Profile picture</h3>
+  <p class="hint" style="margin:4px 0 0">It stays on this phone only.</p>
+  <div class="row"><button class="btn" id="avaDel">Remove photo</button><button class="btn pri" id="avaNew">Choose another photo</button></div>
+</div></div>
 <div class="ins" id="signSheet" hidden role="dialog" aria-labelledby="signT"><div class="sh">
   <button class="x" id="signX" aria-label="Close">×</button>
   <h3 id="signT">Sign in / sign out</h3>
@@ -681,7 +700,7 @@ function render(scroll){
   $('me').innerHTML=R?'<option value="">Choose your name…</option>'+R.staff.map(n=>'<option'+(n===me?' selected':'')+'>'+esc(n)+'</option>').join(''):'<option value="">Load the roster first</option>';
   $('month').value=R&&R.month||'';
   const slip=$('slip');
-  if(!R||!me||!R.month){slip.style.removeProperty('--k');slip.innerHTML='<div class="empty"><b>Welcome</b>'+(!R?'Paste this month\'s roster link under “Update the roster”, then follow the three steps.':!me?'Now choose your name under “Update the roster”.':'Set the roster month below.')+'</div>';$('monthCard').hidden=$('remCard').hidden=$('pushCard').hidden=$('nav').hidden=$('docCard').hidden=true;$('sub').textContent='Your duty today';return}
+  if(!R||!me||!R.month){slip.style.removeProperty('--k');slip.innerHTML='<div class="empty"><b>Welcome</b>'+(!R?'Paste this month\'s roster link under “Update the roster”, then follow the three steps.':!me?'Now choose your name under “Update the roster”.':'Set the roster month below.')+'</div>';$('monthCard').hidden=$('remCard').hidden=$('pushCard').hidden=$('nav').hidden=$('docCard').hidden=true;$('sub').textContent='';return}
   const[ry,rm]=R.month.split('-').map(Number);const tm=viewDate();const[ty,tmo,td]=ymd(tm);
   const now=new Date();const diff=Math.round((new Date(ty,tmo-1,td)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
   const rel=diff===0?'Today · ':diff===1?'Tomorrow · ':diff===-1?'Yesterday · ':'';
@@ -856,6 +875,20 @@ $('myRemList').addEventListener('click',e=>{const b=e.target.closest('[data-myre
 document.addEventListener('click',e=>{const b=e.target.closest('[data-remt]');if(!b)return;const s0=+b.dataset.rems,all=b.dataset.rema==='1';const iso=myIso(s0);
   $('mrTitle').value=b.dataset.remt;$('mrDate').value=iso.slice(0,10);$('mrTime').value=all?'08:00':iso.slice(11,16);$('mrBefore').value=all?'0':'15';
   $('myRemMsg').textContent='Check the time and how early to be reminded, then tap Add reminder.';openCard('pushCard');$('pushCard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('mrTitle').focus({preventScroll:true}),400)});
+// optional profile picture in the header: kept on this device only (localStorage sasmec.photo, a 256 px JPEG)
+function avaShow(){let u=null;try{u=localStorage.getItem('sasmec.photo')}catch(e){}const b=$('ava'),im=b.querySelector('img');
+  b.classList.toggle('has',!!u);im.hidden=!u;if(u)im.src=u;else im.removeAttribute('src');b.setAttribute('aria-label',u?'Profile picture options':'Add a profile picture')}
+$('ava').addEventListener('click',()=>{if($('ava').classList.contains('has'))$('avaSheet').hidden=false;else $('avaFile').click()});
+$('avaX').onclick=()=>$('avaSheet').hidden=true;
+$('avaNew').onclick=()=>{$('avaSheet').hidden=true;$('avaFile').click()};
+$('avaDel').onclick=()=>{try{localStorage.removeItem('sasmec.photo')}catch(e){}$('avaSheet').hidden=true;avaShow()};
+$('avaFile').addEventListener('change',()=>{const f=$('avaFile').files[0];$('avaFile').value='';if(!f)return;const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const n=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=256;
+    c.getContext('2d').drawImage(im,(im.naturalWidth-n)/2,(im.naturalHeight-n)/2,n,n,0,0,256,256);URL.revokeObjectURL(url);
+    try{localStorage.setItem('sasmec.photo',c.toDataURL('image/jpeg',0.85))}catch(e){}avaShow()};
+  im.onerror=()=>URL.revokeObjectURL(url);im.src=url});
+avaShow();
+
 // cards that start folded: tap the title to open or close
 function setFold(c,closed){c.classList.toggle('closed',closed);c.querySelector('h2').setAttribute('aria-expanded',String(!closed))}
 function openCard(id){setFold($(id),false)}

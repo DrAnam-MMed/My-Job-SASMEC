@@ -150,12 +150,37 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
 </style>
 
 
+<style>
+.sub3{font-size:13px;color:var(--mut);margin:18px 0 6px;font-weight:600}.sub3:first-of-type{margin-top:12px}
+.opts .chk{margin:0;font-weight:500}
+.imp{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.imp:first-child{border-top:0}
+.imp b{display:block;font-size:15px;line-height:1.3}.imp span{color:var(--mut);font-size:13px}.imp .btn{flex:none;min-height:40px;font-size:14px;padding:0 14px}
+#impList{margin-top:6px}
+</style>
 <section class="card" id="remCard" hidden>
-  <h2>Reminders on your phone</h2>
+  <h2>Calendar sync</h2>
+  <h3 class="sub3">Send reminders to my calendar</h3>
   <p class="hint">Daily at 12:00 — tomorrow's duty and team. Sign-in reminder 1 minute before (07:59, PM 13:59) and sign-out reminder 1 minute after (17:01, PM 21:01, on-call 08:01 next day, passive call 13:59 / 21:01). None on AL, X, weekends or public holidays — unless you are on-call. Academic day (AD) is a working day.</p>
-  <div class="row" style="margin-top:14px"><button class="btn pri" id="gSync" hidden>Sync to Google Calendar</button><button class="btn gold" id="dlIcs">Add reminders to my calendar</button></div>
+  <div class="opts" id="expOpts" style="margin-top:8px">
+    <label class="chk"><input type="checkbox" data-x="n"> Tomorrow's duty, at 12:00 the day before</label>
+    <label class="chk"><input type="checkbox" data-x="i"> Sign-in reminders</label>
+    <label class="chk"><input type="checkbox" data-x="o"> Sign-out reminders</label>
+    <label class="chk"><input type="checkbox" data-x="a"> My duty as an all-day event (no alert)</label>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="btn pri" id="gSync" hidden>Sync to Google Calendar</button><button class="btn gold" id="dlIcs">Add to my calendar</button></div>
   <p class="hint" id="gMsg" hidden></p>
-  <p class="hint" id="calMsg">Saves a calendar file for the rest of this month — open it and tap “Add all”.</p>
+  <p class="hint" id="calMsg">Saves a calendar file for the rest of this month — open it and tap “Add all”. Works with Apple, Google and Outlook calendars.</p>
+  <h3 class="sub3">Bring events in from my calendar</h3>
+  <p class="hint">Choose a calendar file (.ics). Its events show on each day's pass, under your duty. They stay on this device.</p>
+  <div class="row" style="margin-top:10px"><button class="btn" id="impPick">Choose a calendar file</button><input type="file" id="impFile" accept=".ics,.ical,.ifb,text/calendar" multiple hidden></div>
+  <p class="hint" id="impMsg"></p>
+  <div id="impList"></div>
+  <details><summary>How to get a calendar file</summary>
+    <p class="hint"><b>Google Calendar</b> (on a computer): Settings → <b>Import &amp; export</b> → <b>Export</b>. Unzip the download and choose the .ics file for your calendar.</p>
+    <p class="hint"><b>Outlook</b>: open the calendar on outlook.com or in Outlook for Windows/Mac, then <b>File → Save Calendar</b> (or Settings → Calendar → Shared calendars → Publish, and download the ICS link).</p>
+    <p class="hint"><b>iPhone / iCloud</b>: on a Mac open Calendar → <b>File → Export</b>. On iPhone, save an .ics email attachment or invite to Files, then choose it here.</p>
+    <p class="hint">To update, choose the new file again — events from a file with the same name are replaced.</p>
+  </details>
 </section>
 
 <style>
@@ -458,16 +483,80 @@ function ics(evts,me){const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,
   const fold=l=>{const o=[];while(l.length>60){o.push(l.slice(0,60));l=' '+l.slice(60)}o.push(l);return o.join('\r\n')};
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SASMEC Anaesthesiology//Roster//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:My Job SASMEC',
    'BEGIN:VTIMEZONE','TZID:Asia/Kuala_Lumpur','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:MYT','END:STANDARD','END:VTIMEZONE'];
-  evts.forEach(e=>{L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;TZID=Asia/Kuala_Lumpur:'+f(e.start),'DTEND;TZID=Asia/Kuala_Lumpur:'+f(e.end),
+  evts.forEach(e=>{if(e.allDay){L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start).slice(0,8)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+f(e.start).slice(0,8),'DTEND;VALUE=DATE:'+f(e.end).slice(0,8),
+    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT','END:VEVENT');return}
+    L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;TZID=Asia/Kuala_Lumpur:'+f(e.start),'DTEND;TZID=Asia/Kuala_Lumpur:'+f(e.end),
     'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.subject),'TRIGGER:PT0M','END:VALARM','END:VEVENT')});
   L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
+// one all-day event per working / on-call / leave day, so the calendar shows the roster at a glance
+function dutyDays(R,me,ym,rules,fromDay){const[y,m]=ym.split('-').map(Number);const dim=new Date(y,m,0).getDate();const out=[];
+  for(let d=1;d<=dim;d++){if(!R.prelim[d])continue;const ds=y+'-'+pad(m)+'-'+pad(d);if(fromDay&&ds<fromDay)continue;const du=dutyFor(R,me,d,rules);
+    if(!du.label||du.shift.rest==='Weekend')continue;const[ny,nm,nd]=addDays(y,m,d,1);const sh=du.shift;
+    const kt=sh.kind==='oncall'?(sh.passive?'Passive call 14:00–21:00':'On-call 08:00 – 08:00'):sh.kind==='off'?(sh.rest||'Off / leave'):sh.kind==='pm'?'PM 14:00–21:00':sh.in?sh.in+'–'+sh.out:'';
+    out.push({key:'a'+d,allDay:true,start:ds+'T00:00:00',end:ny+'-'+pad(nm)+'-'+pad(nd)+'T00:00:00',subject:'SASMEC · '+du.label+(kt?' · '+kt:''),body:summary(du)})}
+  return out}
+// read a calendar file (.ics from Google, Outlook, Apple or an email invite) into simple events within [from,to] (ms)
+const WINTZ={'Singapore Standard Time':'Asia/Kuala_Lumpur','Malay Peninsula Standard Time':'Asia/Kuala_Lumpur','China Standard Time':'Asia/Shanghai','UTC':'UTC','GMT Standard Time':'Europe/London','Arab Standard Time':'Asia/Riyadh','Arabian Standard Time':'Asia/Dubai'};
+function tzTime(p,tz){tz=WINTZ[tz]||tz;const g=Date.UTC(p[0],p[1]-1,p[2],p[3],p[4],p[5]);
+  try{const fm=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+    const off=t=>{const o={};fm.formatToParts(new Date(t)).forEach(x=>o[x.type]=+x.value);return Date.UTC(o.year,o.month-1,o.day,o.hour%24,o.minute,o.second)-t};
+    let t=g-off(g);t=g-off(t);return t}catch(e){return new Date(p[0],p[1]-1,p[2],p[3],p[4],p[5]).getTime()}}
+function icsTime(v,pr){const m=String(v||'').trim().match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);if(!m)return null;
+  const p=[+m[1],+m[2],+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)];
+  if(!m[4])return{t:new Date(p[0],p[1]-1,p[2]).getTime(),all:true};
+  if(m[7])return{t:Date.UTC(p[0],p[1]-1,p[2],p[3],p[4],p[5]),all:false};
+  const tz=String(pr.TZID||'').replace(/^"|"$/g,'').replace(/^\/[^\/]+\/[^\/]+\//,'');
+  return{t:tz?tzTime(p,tz):new Date(p[0],p[1]-1,p[2],p[3],p[4],p[5]).getTime(),all:false}}
+function icsDur(s){const m=String(s||'').match(/^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/);if(!m)return null;
+  return(m[1]==='-'?-1:1)*((+m[2]||0)*7*864e5+(+m[3]||0)*864e5+(+m[4]||0)*36e5+(+m[5]||0)*6e4+(+m[6]||0)*1e3)}
+const unescIcs=s=>String(s||'').replace(/\\([\\;,nN])/g,(a,c)=>/n/i.test(c)?'\n':c);
+const WD=['SU','MO','TU','WE','TH','FR','SA'];
+function nthWd(y,mo,wd,n){if(n>0){const f=new Date(y,mo,1);const d=1+(wd-f.getDay()+7)%7+(n-1)*7;return d<=new Date(y,mo+1,0).getDate()?d:0}
+  const L=new Date(y,mo+1,0);const d=L.getDate()-(L.getDay()-wd+7)%7+(n+1)*7;return d>=1?d:0}
+// expand a repeating event (DAILY / WEEKLY / MONTHLY / YEARLY with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY)
+function expand(st,rule,to,skip){const r={};rule.split(';').forEach(kv=>{const[k,v]=kv.split('=');if(k)r[k.toUpperCase()]=v||''});
+  const iv=Math.max(1,+r.INTERVAL||1),cnt=+r.COUNT||0,until=r.UNTIL?(icsTime(r.UNTIL,{})||{}).t:0;
+  const s0=new Date(st);const hh=s0.getHours(),mi=s0.getMinutes(),ss=s0.getSeconds();const at=(y,mo,d)=>new Date(y,mo,d,hh,mi,ss).getTime();
+  const by=(r.BYDAY||'').split(',').filter(Boolean).map(x=>{const m=x.match(/^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/i);return m?{n:+(m[1]||0),wd:WD.indexOf(m[2].toUpperCase())}:null}).filter(Boolean);
+  const bmd=(r.BYMONTHDAY||'').split(',').filter(Boolean).map(Number);
+  const out=[];let k=0,guard=0;const push=t=>{if(t<st)return true;if((until&&t>until)||t>to||(cnt&&k>=cnt))return false;k++;if(!skip.has(t))out.push(t);return true};
+  const F=String(r.FREQ||'').toUpperCase();
+  for(let i=0;guard<20000;i++,guard++){let ts=[];
+    if(F==='DAILY'){const d=new Date(s0.getFullYear(),s0.getMonth(),s0.getDate()+i*iv);if(!by.length||by.some(b=>b.wd===d.getDay()))ts=[at(d.getFullYear(),d.getMonth(),d.getDate())]}
+    else if(F==='WEEKLY'){const mon=new Date(s0.getFullYear(),s0.getMonth(),s0.getDate()-((s0.getDay()+6)%7)+i*7*iv);
+      const days=by.length?by.map(b=>(b.wd+6)%7).sort((a,b)=>a-b):[(s0.getDay()+6)%7];ts=days.map(o=>at(mon.getFullYear(),mon.getMonth(),mon.getDate()+o))}
+    else if(F==='MONTHLY'){const y=s0.getFullYear(),mo=s0.getMonth()+i*iv;const Y=new Date(y,mo,1).getFullYear(),M=new Date(y,mo,1).getMonth();const dim=new Date(Y,M+1,0).getDate();
+      let ds=by.length?by.flatMap(b=>b.n?[nthWd(Y,M,b.wd,b.n)]:Array.from({length:dim},(_,j)=>j+1).filter(d=>new Date(Y,M,d).getDay()===b.wd)):bmd.length?bmd.map(d=>d<0?dim+1+d:d):[s0.getDate()];
+      ts=ds.filter(d=>d>=1&&d<=dim).sort((a,b)=>a-b).map(d=>at(Y,M,d))}
+    else if(F==='YEARLY'){const Y=s0.getFullYear()+i*iv;if(new Date(Y,s0.getMonth(),s0.getDate()).getMonth()===s0.getMonth())ts=[at(Y,s0.getMonth(),s0.getDate())]}
+    else{ts=[st];if(i)break}
+    let go=true;for(const t of ts)if(!push(t)){go=false;break}
+    if(!go||(ts.length&&ts[0]>to))break;if(F!=='DAILY'&&F!=='WEEKLY'&&F!=='MONTHLY'&&F!=='YEARLY')break}
+  return out}
+function parseIcs(text,from,to){const lines=String(text||'').replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split('\n');
+  if(!lines.some(l=>/^BEGIN:VCALENDAR/i.test(l)))throw new Error('This is not a calendar (.ics) file');
+  const evs=[];let cur=null,sub=0;
+  for(const l of lines){if(/^BEGIN:VEVENT/i.test(l)){cur={ex:[]};sub=0;continue}if(!cur)continue;
+    if(/^END:VEVENT/i.test(l)){evs.push(cur);cur=null;continue}if(/^BEGIN:/i.test(l)){sub++;continue}if(/^END:/i.test(l)){sub--;continue}if(sub>0)continue;
+    const m=l.match(/^([A-Za-z0-9-]+)((?:;[^:;=]+=(?:"[^"]*"|[^:;]*))*):(.*)$/);if(!m)continue;
+    const name=m[1].toUpperCase(),pr={};m[2].replace(/;([^=;]+)=("[^"]*"|[^;]*)/g,(a,k,v)=>{pr[k.toUpperCase()]=v.replace(/^"|"$/g,'');return a});
+    if(name==='EXDATE')m[3].split(',').forEach(v=>{const x=icsTime(v,pr);if(x)cur.ex.push(x.t)});else cur[name]={v:m[3],p:pr}}
+  const out=[];const moved={};
+  evs.forEach(e=>{if(e['RECURRENCE-ID']&&e.UID){const x=icsTime(e['RECURRENCE-ID'].v,e['RECURRENCE-ID'].p);if(x)(moved[e.UID.v]=moved[e.UID.v]||new Set()).add(x.t)}});
+  evs.forEach(e=>{if(!e.DTSTART||/CANCELLED/i.test((e.STATUS||{}).v||''))return;const s=icsTime(e.DTSTART.v,e.DTSTART.p);if(!s)return;
+    let en=e.DTEND?icsTime(e.DTEND.v,e.DTEND.p):null;let len=en?en.t-s.t:e.DURATION?icsDur(e.DURATION.v):null;if(len==null||len<0)len=s.all?864e5:0;
+    const base={all:s.all,t:unescIcs((e.SUMMARY||{}).v).trim()||'(No title)',loc:unescIcs((e.LOCATION||{}).v).trim().slice(0,120)};
+    const starts=e.RRULE&&!e['RECURRENCE-ID']?expand(s.t,e.RRULE.v,to,new Set([...e.ex,...(e.UID&&moved[e.UID.v]||[])])):[s.t];
+    starts.forEach(t=>{const end=s.all?new Date(new Date(t).setDate(new Date(t).getDate()+Math.max(1,Math.round(len/864e5)))).getTime():t+len;
+      if(end>from&&t<to&&(end>t||t>=from))out.push(Object.assign({s:t,e:Math.max(end,t)},base))})});
+  return out.sort((a,b)=>a.s-b.s)}
 function shareUrl(link){link=String(link||'').trim();
   try{const u=new URL(link);const r=u.searchParams.get('redeem');if(r){const b=r.replace(/-/g,'+').replace(/_/g,'/');return atob(b+'==='.slice((b.length+3)%4))}}catch(e){}
   return link}
 function shareId(link){const s=shareUrl(link);const b=btoa(unescape(encodeURIComponent(s)));return'u!'+b.replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-')}
 function jobsOf(R,day,n){const pas=isPas(R,day,n);return(R.detail[day]||[]).filter(x=>x.names.includes(n)).map(x=>({pas,where:x.where,notes:x.notes,role:(x.roles||{})[n]||''}))}
 function clean(R){if(!R)return R;R.staff=(R.staff||[]).filter(n=>!NOTDOC.has(n));for(const d in R.detail||{})R.detail[d]=R.detail[d].map(c=>Object.assign({},c,{names:c.names.filter(n=>!NOTDOC.has(n))})).filter(c=>c.names.length);for(const d in R.prelim||{})for(const n of NOTDOC)delete R.prelim[d][n];if(R.auto)for(const n of NOTDOC)delete R.auto[n];return R}
-return{isPcol,colName,periTeam,isPMcol,wlab,passiveOf,clean,holidayOf,namesFromText,jobsOf,parseWorkbook,monthFromName,dutyFor,summary,events,ics,shareUrl,shareId,shiftOf}})();
+return{dutyDays,parseIcs,isPcol,colName,periTeam,isPMcol,wlab,passiveOf,clean,holidayOf,namesFromText,jobsOf,parseWorkbook,monthFromName,dutyFor,summary,events,ics,shareUrl,shareId,shiftOf}})();
 if(typeof module!=='undefined')module.exports=Core;
 </script>
 <script>
@@ -559,7 +648,7 @@ function render(scroll){
     if(d.shift.passive){const ots=(R.detail[td]||[]).filter(c=>/elective/i.test(c.where)&&!Core.isPMcol(c.where));
       h+='<div class="jobs"><h3>From 14:00 you cover Elective OT</h3><details class="job"'+(openJobs.has(td+'|otcover')?' open':'')+' data-k="'+esc(td+'|otcover')+'"><summary><div class="ic" style="background:var(--gold);color:#241a00">OT</div><div class="jt"><b>Elective OT cover · from 14:00</b><span class="stack"><em>'+(ots.length?ots.length+' OT list'+(ots.length>1?'s':'')+' today':'No elective OT listed')+'</em></span></div><span class="chev" aria-hidden="true">›</span></summary>'+
         '<div class="crew">'+(ots.length?ots.map(c=>'<div class="brow"><h4>'+esc(cleanW(c.where))+(c.notes.length?' <span>— '+esc(c.notes.join(' '))+'</span>':'')+'</h4><div class="tags">'+c.names.map(n=>tag(n,(c.roles||{})[n])).join('')+'</div></div>').join(''):'<p class="hint">No elective OT lists on the roster this day.</p>')+'</div></details></div>'}
-    h+=calHtml(new Date(ty,tmo-1,td));
+    h+=impHtml(new Date(ty,tmo-1,td))+calHtml(new Date(ty,tmo-1,td));
     slip.innerHTML=h;
 }
   const dim=new Date(ry,rm,0).getDate();let dh='';
@@ -567,7 +656,7 @@ function render(scroll){
     const[ny,nm,nd]=ymd(new Date());
     dh+='<button type="button" class="day'+(ny===ry&&nm===rm&&nd===i?' tm':'')+(ty===ry&&tmo===rm&&td===i?' sel':'')+'" style="--k:'+kc+'" id="d'+i+'" data-d="'+i+'" aria-pressed="'+(ty===ry&&tmo===rm&&td===i)+'"><small>'+wd+' '+i+'</small><b>'+esc(c)+'</b><i></i></button>'}
   $('days').innerHTML=dh;$('monthTitle').textContent=new Date(ry,rm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' — '+me;
-  $('monthCard').hidden=$('remCard').hidden=false;$('docCard').hidden=false;renderDir();
+  $('monthCard').hidden=$('remCard').hidden=false;$('docCard').hidden=false;renderDir();renderExp();renderImp();
   const t=$('d'+td);if(t&&ty===ry&&tmo===rm){const box=$('days');const x=t.offsetLeft-box.offsetLeft-80;if(x<box.scrollLeft||x>box.scrollLeft+box.clientWidth-150)box.scrollLeft=Math.max(0,x)}
   $('sub').textContent='Roster: '+(R.name||R.month)+' · loaded '+new Date(R.loaded).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   const lines=[];for(let i=1;i<=dim;i++)if(R.prelim[i])lines.push(i+': '+Core.summary(Core.dutyFor(R,me,i,rules())));
@@ -647,15 +736,44 @@ $('gcRemove').onclick=async()=>{if(syncing)return;const b=$('gcRemove');b.disabl
     let k=0;for(const [id,e] of old){await mcp.callTool(GC,'delete_event',{calendarId:id,eventId:e.id,notificationLevel:'NONE'});k++;m.textContent='Removing… '+k+'/'+old.length}
     st.gSynced=0;save();gcUI();m.innerHTML='<span class="ok">Removed '+old.length+' SASMEC events from today onward.</span> Past days were left as they were.'}
   catch(e){m.innerHTML='<span class="err">'+esc(gErr(e))+'</span>'}b.disabled=false};
-$('dlIcs').onclick=async()=>{const R=st.roster;const ev=Core.events(R,st.me,R.month,rules(),todayIso());
-  if(!ev.length){$('calMsg').textContent='No days left in this roster to remind you about.';return}
+const expOpt=()=>Object.assign({n:1,i:1,o:1,a:0},st.exp);
+function expEvents(){const R=st.roster,x=expOpt();const ev=Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>x[e.key[0]]);
+  if(x.a)ev.push(...Core.dutyDays(R,st.me,R.month,rules(),todayIso().slice(0,10)));return ev.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0)}
+function renderExp(){const x=expOpt();$('expOpts').querySelectorAll('input').forEach(i=>i.checked=!!x[i.dataset.x])}
+$('expOpts').addEventListener('change',e=>{const i=e.target;if(!i.dataset.x)return;st.exp=Object.assign(expOpt(),{[i.dataset.x]:i.checked?1:0});save()});
+$('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!x.o&&!x.a){$('calMsg').innerHTML='<span class="err">Tick at least one kind of event above.</span>';return}
+  const ev=expEvents();
+  if(!ev.length){$('calMsg').textContent='No days left in this roster to add.';return}
   if(!dl){const data=Core.ics(ev,st.me);const a=document.createElement('a');const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
     a.href=ios?'data:text/calendar;charset=utf-8,'+encodeURIComponent(data):URL.createObjectURL(new Blob([data],{type:'text/calendar'}));
     a.download='SASMEC '+st.me+' '+R.month+'.ics';document.body.appendChild(a);a.click();a.remove();
-    $('calMsg').innerHTML='<span class="ok">Saved '+ev.length+' reminders.</span> Open the file and tap “Add all”. After a roster change, delete the old SASMEC events, then add the new file.';return}
+    $('calMsg').innerHTML='<span class="ok">Saved '+ev.length+' calendar events.</span> Open the file and tap “Add all”. After a roster change, delete the old SASMEC events, then add the new file.';return}
   try{await dl.save({filename:'SASMEC '+st.me+' '+R.month+'.ics',data:Core.ics(ev,st.me)});
-    $('calMsg').innerHTML='<span class="ok">Saved '+ev.length+' reminders.</span> Open the file and tap “Add all”. After a roster change, delete the old SASMEC events, then add the new file.'}
+    $('calMsg').innerHTML='<span class="ok">Saved '+ev.length+' calendar events.</span> Open the file and tap “Add all”. After a roster change, delete the old SASMEC events, then add the new file.'}
   catch(e){const c=e&&e.code;$('calMsg').innerHTML='<span class="err">'+(c==='declined'?'Not saved.':c==='host_unavailable'?'This app can\'t save files — open the page in a browser to save it.':c==='rate_limited'?'Please wait a moment and try again.':'Could not save the file.')+'</span>'}};
+
+// import events from a calendar file
+const imp=()=>st.imp=st.imp&&st.imp.files?st.imp:{files:[],ev:[]};
+function renderImp(){const I=imp();$('impList').innerHTML=I.files.map(f=>'<div class="imp"><div><b>'+esc(f.name)+'</b><span>'+f.n+' event'+(f.n===1?'':'s')+' · added '+esc(new Date(f.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+'</span></div><button class="btn" data-imp="'+esc(f.id)+'" aria-label="Remove '+esc(f.name)+'">Remove</button></div>').join('')}
+$('impPick').onclick=()=>$('impFile').click();
+$('impFile').addEventListener('change',async()=>{const fs=[...$('impFile').files];if(!fs.length)return;$('impMsg').textContent='Reading…';
+  const I=imp();const now=Date.now(),from=now-31*864e5,to=now+400*864e5;let tot=0;const bad=[],ok=[];
+  for(const f of fs){try{const ev=Core.parseIcs(await f.text(),from,to).filter(e=>!/^SASMEC · /.test(e.t));
+      const name=f.name.replace(/\.(ics|ical|ifb)$/i,'').replace(/\s*\(\d+\)$/,'');const old=I.files.find(x=>x.name===name);
+      const id=old?old.id:'f'+now.toString(36)+Math.random().toString(36).slice(2,6);
+      I.ev=I.ev.filter(e=>e.f!==id).concat(ev.slice(0,3000).map(e=>Object.assign(e,{f:id})));
+      I.files=I.files.filter(x=>x.id!==id).concat({id,name,at:now,n:Math.min(ev.length,3000)});tot+=ev.length;ok.push(name+(old?' (updated)':''))}
+    catch(e){bad.push(f.name+': '+e.message)}}
+  save();renderImp();render();$('impFile').value='';
+  $('impMsg').innerHTML=(ok.length?'<span class="ok">'+(tot?'Added '+tot+' event'+(tot===1?'':'s'):'No events from last month to next year')+' from '+esc(ok.join(', '))+'.</span>'+(tot?' They show on each day\'s pass.':''):'')+(bad.length?' <span class="err">Could not read '+esc(bad.join('; '))+'</span>':'')});
+$('impList').addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if(!b)return;const I=imp();const f=I.files.find(x=>x.id===b.dataset.imp);
+  I.files=I.files.filter(x=>x.id!==b.dataset.imp);I.ev=I.ev.filter(x=>x.f!==b.dataset.imp);save();renderImp();render();$('impMsg').textContent=f?'Removed '+f.name+'.':''});
+function impHtml(day){const I=st.imp;if(!I||!I.files||!I.files.length)return'';
+  const d0=new Date(day.getFullYear(),day.getMonth(),day.getDate()).getTime(),d1=new Date(day.getFullYear(),day.getMonth(),day.getDate()+1).getTime();
+  const list=I.ev.filter(x=>x.s<d1&&(x.e>d0||(x.e===x.s&&x.s>=d0))).sort((a,b)=>(b.all-a.all)||(a.s-b.s));
+  const tm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  return'<div class="gcal"><h3><span>From your calendar</span></h3>'+(list.length?list.map(x=>{const multi=x.all&&(x.e-x.s)>864e5;
+    return'<div class="gev"><div class="gt">'+(x.all?'All day'+(multi?'<small>until '+esc(new Date(x.e-864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+'</small>':''):esc(tm(x.s))+'<small>'+esc(x.e-x.s>=864e5?'multi-day':x.e>x.s?'– '+tm(x.e):'')+'</small>')+'</div><div><b>'+esc(x.t)+'</b>'+(x.loc?'<span>'+esc(x.loc)+'</span>':'')+'</div></div>'}).join(''):'<p class="hint">Nothing from your calendar this day.</p>')+'</div>'}
 
 const fixAD=()=>{if(!st.adFixed){st.off=String(st.off||'').split(/\s*,\s*/).filter(c=>c&&c.toUpperCase()!=='AD').join(', ');st.adFixed=1;return true}};
 let desk=null;

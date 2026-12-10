@@ -1,0 +1,12 @@
+# The deploy workflow (.github/workflows/push-server.yml) fills in the storage id below.
+name = "sasmec-push"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "PUSH"
+id = "KV_ID"

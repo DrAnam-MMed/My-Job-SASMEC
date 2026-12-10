@@ -1,0 +1,61 @@
+# Puts the push server (worker/) on Cloudflare whenever it changes.
+# Needs one repository secret: CLOUDFLARE_API_TOKEN (Cloudflare template "Edit Cloudflare Workers").
+name: Deploy push server
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/push-server.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: push-server
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF: https://api.cloudflare.com/client/v4
+      TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Cloudflare key is there
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::error::Add the CLOUDFLARE_API_TOKEN secret first"; exit 1; fi
+      - name: Find the account, storage and web address
+        run: |
+          set -euo pipefail
+          api() { curl -sS -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "$@"; }
+          ACC=$(api "$CF/accounts" | jq -r '.result[0].id')
+          [ -n "$ACC" ] && [ "$ACC" != null ] || { echo "::error::The Cloudflare key can't see an account"; exit 1; }
+          echo "CLOUDFLARE_ACCOUNT_ID=$ACC" >> "$GITHUB_ENV"
+          KV=$(api "$CF/accounts/$ACC/storage/kv/namespaces?per_page=100" | jq -r '.result[] | select(.title=="sasmec-push") | .id' | head -1)
+          if [ -z "$KV" ]; then KV=$(api -X POST "$CF/accounts/$ACC/storage/kv/namespaces" -d '{"title":"sasmec-push"}' | jq -r '.result.id'); fi
+          [ -n "$KV" ] && [ "$KV" != null ] || { echo "::error::Could not create the storage"; exit 1; }
+          sed -i "s/KV_ID/$KV/" worker/wrangler.toml
+          SUB=$(api "$CF/accounts/$ACC/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$SUB" ]; then
+            for i in 1 2 3; do
+              TRY="myjob-sasmec-$(openssl rand -hex 3)"
+              SUB=$(api -X PUT "$CF/accounts/$ACC/workers/subdomain" -d "{\"subdomain\":\"$TRY\"}" | jq -r '.result.subdomain // empty')
+              [ -n "$SUB" ] && break
+            done
+          fi
+          [ -n "$SUB" ] || { echo "::error::Could not set up a workers.dev address"; exit 1; }
+          echo "WORKER_URL=https://sasmec-push.$SUB.workers.dev" >> "$GITHUB_ENV"
+      - name: Deploy
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4 deploy
+      - name: Tell the app where the push server is
+        run: |
+          set -euo pipefail
+          echo "Push server: $WORKER_URL"
+          for i in $(seq 1 12); do curl -sf "$WORKER_URL/vapid" && break; sleep 5; done
+          printf '{"url":"%s"}\n' "$WORKER_URL" > push-config.json
+          git add push-config.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Point the app at the push server"
+            git push
+          fi

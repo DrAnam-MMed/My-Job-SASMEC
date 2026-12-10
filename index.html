@@ -170,6 +170,11 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
   <div class="row" style="margin-top:14px"><button class="btn pri" id="gSync" hidden>Sync to Google Calendar</button><button class="btn gold" id="dlIcs">Add to my calendar</button></div>
   <p class="hint" id="gMsg" hidden></p>
   <p class="hint" id="calMsg">Saves a calendar file for the rest of this month — open it and tap “Add all”. Works with Apple, Google and Outlook calendars.</p>
+  <h3 class="sub3">Notifications on this phone</h3>
+  <p class="hint">Get the reminders ticked above as notifications, even when the app is closed.</p>
+  <div class="opts" style="margin-top:8px"><label class="chk"><input type="checkbox" id="pushOn"> Send reminders to this device</label></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="pushTest" hidden>Send a test notification</button></div>
+  <p class="hint" id="pushMsg"></p>
   <h3 class="sub3">Bring events in from my calendar</h3>
   <p class="hint">Choose a calendar file (.ics). Its events show on each day's pass, under your duty. They stay on this device.</p>
   <div class="row" style="margin-top:10px"><button class="btn" id="impPick">Choose a calendar file</button><input type="file" id="impFile" accept=".ics,.ical,.ifb,text/calendar" multiple hidden></div>
@@ -568,7 +573,7 @@ let st={dir:{},link:'',me:'',pm:'PM',off:'AL, X',roster:null};
 let dbDoc=null;
 function local(save){try{if(save)localStorage.setItem('sasmec',JSON.stringify(st));else{const v=localStorage.getItem('sasmec');if(v)Object.assign(st,JSON.parse(v))}}catch(e){}}
 let saving=Promise.resolve();
-function save(){local(true);if(dbDoc){const snap=JSON.stringify(st);saving=saving.then(()=>dbDoc.set({json:snap,at:Date.now()})).catch(()=>{})}}
+function save(){local(true);pushSoon();if(dbDoc){const snap=JSON.stringify(st);saving=saving.then(()=>dbDoc.set({json:snap,at:Date.now()})).catch(()=>{})}}
 const rules=()=>({pm:st.pm,off:st.off,oncall:st.oncall||'',hol:st.hol||''});
 function fill(){$('link').value=st.link||'';$('pmCodes').value=st.pm;$('offCodes').value=st.off;$('ocCodes').value=st.oncall||'';$('hol').value=st.hol||'';setOpen()}
 function setOpen(){const l=(st.link||'').trim();const ok=/^https:\/\//.test(l);$('open').href=ok?l:'#';$('open').style.opacity=ok?1:.5}
@@ -741,6 +746,50 @@ function expEvents(){const R=st.roster,x=expOpt();const ev=Core.events(R,st.me,R
   if(x.a)ev.push(...Core.dutyDays(R,st.me,R.month,rules(),todayIso().slice(0,10)));return ev.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0)}
 function renderExp(){const x=expOpt();$('expOpts').querySelectorAll('input').forEach(i=>i.checked=!!x[i.dataset.x])}
 $('expOpts').addEventListener('change',e=>{const i=e.target;if(!i.dataset.x)return;st.exp=Object.assign(expOpt(),{[i.dataset.x]:i.checked?1:0});save()});
+
+// push notifications: the push server (worker/, on Cloudflare) sends the reminders at their times, even when the app is closed
+const pushCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&isSecureContext;
+const onIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const asApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const PUSH={url:null,key:null,next:null,timer:0};
+async function pushPrep(){try{if(!PUSH.url){const r=await fetch('push-config.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.url)PUSH.url=String(j.url).replace(/\/$/,'')}}
+    if(PUSH.url&&!PUSH.key){PUSH.key=localStorage.getItem('sasmec.vapid')||null;if(!PUSH.key){const r=await fetch(PUSH.url+'/vapid');const j=await r.json();if(j.key){PUSH.key=j.key;localStorage.setItem('sasmec.vapid',j.key)}}}}catch(e){}
+  return!!(PUSH.url&&PUSH.key)}
+function pushEvents(){const R=st.roster;if(!R||!st.me||!R.month)return[];const x=expOpt(),now=Date.now();
+  return Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>!e.allDay&&x[e.key[0]]).map(e=>({t:Date.parse(e.start+'+08:00'),title:e.subject.replace(/^SASMEC · /,''),body:e.body})).filter(e=>e.t>now)}
+const b64key=k=>{const s=atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+async function pushSub(){const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+const when=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function pushSoon(){if(!st.push)return;clearTimeout(PUSH.timer);PUSH.timer=setTimeout(()=>pushSync(false),1500)}
+async function pushSync(force){if(!st.push||!pushCan())return;try{if(!(await pushPrep()))return;const sub=await pushSub();
+    if(!sub||Notification.permission==='denied'){st.push=0;local(true);return pushUI('<span class="err">Notifications were switched off for this app.</span> Tick the box to turn them on again.')}
+    const ev=pushEvents();const body=JSON.stringify({sub:sub.toJSON(),ev});const sig=String(body.length)+':'+[...body].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
+    if(!force&&localStorage.getItem('sasmec.pushSig')===sig){pushUI();return}
+    const r=await fetch(PUSH.url+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body});const j=await r.json();if(!r.ok)throw new Error(j.error||'HTTP '+r.status);
+    localStorage.setItem('sasmec.pushSig',sig);PUSH.next=j.next;PUSH.n=j.n;pushUI()}
+  catch(e){pushUI('<span class="err">Could not reach the notification server. It will try again next time you open the app.</span>')}}
+function pushUI(msg){const on=!!st.push;$('pushOn').checked=on;$('pushTest').hidden=!on;
+  if(msg!==undefined){$('pushMsg').innerHTML=msg;return}
+  if(!pushCan()){$('pushMsg').innerHTML=onIOS&&!asApp()?'Add My Job to your Home Screen first (Share → Add to Home Screen), open it from there, then turn this on.':'This browser can’t show notifications.';return}
+  $('pushMsg').innerHTML=!on?'':PUSH.n===undefined?'On.':PUSH.n?'<span class="ok">On.</span> '+PUSH.n+' reminder'+(PUSH.n===1?'':'s')+' scheduled. Next: '+esc(when(PUSH.next))+'.':'<span class="ok">On.</span> No reminders left in this roster — load next month’s roster to get more.'}
+$('pushOn').addEventListener('change',async e=>{const box=e.target;
+  if(!box.checked){box.disabled=true;try{const sub=await pushSub();if(sub){await pushPrep();if(PUSH.url)fetch(PUSH.url+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});await sub.unsubscribe()}}catch(err){}
+    st.push=0;localStorage.removeItem('sasmec.pushSig');save();box.disabled=false;pushUI('Off. No more notifications on this device.');return}
+  if(!pushCan()){box.checked=false;return pushUI()}
+  const perm=Notification.requestPermission();box.disabled=true;
+  try{if(await perm!=='granted'){box.checked=false;pushUI('<span class="err">Notifications are blocked.</span> '+(onIOS?'Open iPhone Settings → Notifications → My Job, allow notifications, then try again.':'Allow notifications for this site in your browser settings, then try again.'));return}
+    if(!(await pushPrep())){box.checked=false;pushUI('<span class="err">The notification server isn’t ready yet. Try again later.</span>');return}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(PUSH.key)});
+    st.push=1;local(true);pushUI('Turning on…');await pushSync(true)}
+  catch(err){box.checked=false;st.push=0;local(true);pushUI('<span class="err">Could not turn on notifications: '+esc(err&&err.message||String(err))+'</span>')}
+  finally{box.disabled=false}});
+$('pushTest').onclick=async()=>{const b=$('pushTest');b.disabled=true;$('pushMsg').textContent='Sending…';
+  try{const sub=await pushSub();if(!sub||!(await pushPrep()))throw 0;await pushSync(false);
+    const r=await fetch(PUSH.url+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})});const j=await r.json();
+    pushUI(j.ok?'<span class="ok">Sent.</span> It should arrive in a few seconds.':'<span class="err">The test didn’t go through. Turn notifications off and on again.</span>')}
+  catch(e){pushUI('<span class="err">Could not send a test. Check your internet connection.</span>')}
+  b.disabled=false};
 $('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!x.o&&!x.a){$('calMsg').innerHTML='<span class="err">Tick at least one kind of event above.</span>';return}
   const ev=expEvents();
   if(!ev.length){$('calMsg').textContent='No days left in this roster to add.';return}
@@ -805,6 +854,7 @@ async function macInit(){try{desk=window.claude?await window.claude.use('desktop
   else if(denied.length){$('macPerm').hidden=false;$('macPerm').textContent='Mac permissions…';$('macPerm').onclick=()=>desk.permissions.manage().then(macTray).catch(()=>{})}
   macTray();macTick();setInterval(()=>{macTick();if(new Date().getSeconds()<30)macTray()},30000)}
 local(false);if(fixAD())local(true);if(st.roster)Core.clean(st.roster);if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
+pushUI();if(st.push)pushSync(false);else pushPrep();
 (async()=>{
   try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){}
   try{mcp=window.claude?await window.claude.use('mcp'):null}catch(e){mcp=null}

@@ -1,5 +1,5 @@
 // My Job SASMEC — offline support. Bump VERSION when you upload a new index.html.
-const VERSION = 'myjob-v11';
+const VERSION = 'myjob-v12';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

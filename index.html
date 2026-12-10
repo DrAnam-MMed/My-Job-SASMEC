@@ -33,6 +33,10 @@ button,input,select{font:inherit;font-size:16px}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:#241a00;box-shadow:0 6px 16px rgba(213,159,15,.28)}
 .btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 input,select{width:100%;min-height:46px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+/* iPhone Safari gives date/time/month boxes a fixed inner width that pushes them past the card edge */
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-width:0;text-align:left;line-height:28px}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;margin:0}
+.mrRow>div{min-width:0}
 label{display:block;font-weight:600;margin:16px 0 6px;font-size:15px}
 .hint{color:var(--mut);font-size:14px;margin:4px 0 0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}

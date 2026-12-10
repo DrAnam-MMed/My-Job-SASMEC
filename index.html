@@ -167,6 +167,8 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
   <div class="opts" style="margin-top:8px"><label class="chk"><input type="checkbox" id="pushOn"> Send reminders to this device</label></div>
   <div class="row" style="margin-top:10px"><button class="btn" id="pushTest" hidden>Send a test notification</button></div>
   <p class="hint" id="pushMsg"></p>
+  <label for="signLink">Tapping a sign-in or sign-out notification opens</label>
+  <select id="signLink"><option value="ehr">eHR (SASMEC)</option><option value="huris">HURIS (IIUM)</option><option value="ask">Ask me each time</option></select>
   <h3 class="sub3">My reminders</h3>
   <p class="hint">Add your own — a meeting, a course, a handover. They come as notifications when the box above is ticked, and go into the calendar file from Calendar sync.</p>
   <div id="myRemList"></div>
@@ -783,7 +785,7 @@ async function pushPrep(){try{if(!PUSH.url){const r=await fetch('push-config.jso
     if(PUSH.url&&!PUSH.key){PUSH.key=localStorage.getItem('sasmec.vapid')||null;if(!PUSH.key){const r=await fetch(PUSH.url+'/vapid');const j=await r.json();if(j.key){PUSH.key=j.key;localStorage.setItem('sasmec.vapid',j.key)}}}}catch(e){}
   return!!(PUSH.url&&PUSH.key)}
 function pushEvents(){const R=st.roster,x=expOpt(),now=Date.now();
-  const duty=R&&st.me&&R.month?Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>!e.allDay&&x[e.key[0]]).map(e=>({t:Date.parse(e.start+'+08:00'),title:e.subject.replace(/^SASMEC · /,''),body:e.body,sign:/^[io]/.test(e.key)?1:0})):[];
+  const duty=R&&st.me&&R.month?Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>!e.allDay&&x[e.key[0]]).map(e=>({t:Date.parse(e.start+'+08:00'),title:e.subject.replace(/^SASMEC · /,''),body:e.body,sign:/^[io]/.test(e.key)?1:0,url:/^[io]/.test(e.key)?signUrl():undefined})):[];
   return duty.concat(myRems().map(r=>({t:remAt(r)-r.before*60000,title:r.title,body:remWhen(r)+(r.before?' · in '+BEFORE[r.before]:'')}))).filter(e=>e.t>now).sort((a,b)=>a.t-b.t)}
 const b64key=k=>{const s=atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))};
 async function pushSub(){const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
@@ -801,6 +803,9 @@ function pushUI(msg){const on=!!st.push;$('pushOn').checked=on;$('pushTest').hid
   if(!pushCan()){$('pushMsg').innerHTML=onIOS&&!asApp()?'Add My Job to your Home Screen first (Share → Add to Home Screen), open it from there, then turn this on.':'This browser can’t show notifications.';return}
   $('pushMsg').innerHTML=!on?'':PUSH.n===undefined?'On.':PUSH.n?'<span class="ok">On.</span> '+PUSH.n+' reminder'+(PUSH.n===1?'':'s')+' scheduled. Next: '+esc(when(PUSH.next))+'.':'<span class="ok">On.</span> No reminders left in this roster — load next month’s roster to get more.'}
 // own reminders: st.rem=[{id,title,at:'YYYY-MM-DDTHH:MM' (Malaysia time),before:minutes}]
+const SIGNURL={ehr:'https://ehr.sasmec.edu.my/loginntv2.asp',huris:'https://sso.iium.edu.my:8448/cas/login?service=https%3A%2F%2Fhuris.iium.edu.my%2Fonline%2Fj_spring_cas_security_check'};
+const signUrl=()=>SIGNURL[st.signLink||'ehr'];
+$('signLink').addEventListener('change',e=>{st.signLink=e.target.value;save()});
 const BEFORE={5:'5 minutes',15:'15 minutes',30:'30 minutes',60:'1 hour',120:'2 hours',1440:'1 day'};
 const myRems=()=>(st.rem=Array.isArray(st.rem)?st.rem:[]);
 const remAt=r=>Date.parse(r.at+':00+08:00');
@@ -907,7 +912,7 @@ async function macInit(){try{desk=window.claude?await window.claude.use('desktop
   else if(denied.length){$('macPerm').hidden=false;$('macPerm').textContent='Mac permissions…';$('macPerm').onclick=()=>desk.permissions.manage().then(macTray).catch(()=>{})}
   macTray();macTick();setInterval(()=>{macTick();if(new Date().getSeconds()<30)macTray()},30000)}
 local(false);if(fixAD())local(true);if(st.roster)Core.clean(st.roster);if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
-if(Array.isArray(st.rem)){const cut=Date.now()-30*864e5;st.rem=st.rem.filter(r=>remAt(r)>cut)}renderMyRem();remDefaults();
+if(Array.isArray(st.rem)){const cut=Date.now()-30*864e5;st.rem=st.rem.filter(r=>remAt(r)>cut)}renderMyRem();remDefaults();$('signLink').value=st.signLink||'ehr';
 pushUI();if(st.push)pushSync(false);else pushPrep();
 // tapping a sign-in / sign-out notification opens this chooser (iPhone can't show buttons on the notification itself)
 function signSheet(on){const sh=$('signSheet');sh.hidden=!on;if(on){$('ins').hidden=true}}

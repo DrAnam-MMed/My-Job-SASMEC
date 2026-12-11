@@ -705,7 +705,7 @@ const jbLine=other=>{if(!other.length)return'';const pj=other.some(isPasJob);con
   return'<div class="jb">'+(pj?'<span class="role" style="margin-left:0">Passive call</span>'+(rest.length?' · Also: ':''):'Also: ')+rest.map(jobTxt).join(' · ')+'</div>'};
 const whereTxt=j=>Core.isPMcol(j.where)?(j.pas?'Passive call':'PM shift'):Core.colName(j.where)||cleanW(j.where);
 const jobTxt=j=>esc([whereTxt(j),j.notes.join(' ')].filter(Boolean).join(' — '));
-const tag=(n,role,me)=>{const p=who(n);return'<span class="tag tt '+esc(p.title)+(me?' me':'')+'" title="'+esc(p.name||n)+'"><i>'+esc(n)+'</i>'+esc(p.name?short(p.name):n)+'</span>'};
+const tag=(n,role,me)=>{const p=who(n);return'<span class="tag tt '+esc(p.title)+(me?' me':'')+'" title="'+esc(p.name||n)+'"><i>'+esc(n)+'</i>'+esc(p.name?short(p.name):n)+(role?' <em>'+esc(roleLbl(role))+'</em>':'')+'</span>'};
 const short=nm=>{const w=nm.replace(/^((assoc\.?|asst\.?)\s*)?(prof\.?\s+)?(dato['’]?\s+|datuk\s+)?(dr\.?\s*)?/i,'').split(/\s+/).filter(x=>!/^(bin|binti)$/i.test(x));return'Dr '+w.slice(0,2).join(' ')};
 function chips(a,soft){return'<div class="tags">'+a.map(n=>tag(n)).join('')+'</div>'}
 function oldChips(a,soft){return'<div class="chips">'+a.map(n=>'<span class="chip'+(soft?' soft':'')+'"><i>'+esc(n.slice(0,1))+'</i>'+esc(n)+'</span>').join('')+'</div>'}
@@ -744,6 +744,10 @@ function render(scroll){
     if(d.shift.passive){const ots=(R.detail[td]||[]).filter(c=>/elective/i.test(c.where)&&!Core.isPMcol(c.where));
       h+='<div class="jobs"><h3>From 14:00 you cover Elective OT</h3><details class="job"'+(openJobs.has(td+'|otcover')?' open':'')+' data-k="'+esc(td+'|otcover')+'"><summary><div class="ic" style="background:var(--gold);color:#241a00">OT</div><div class="jt"><b>Elective OT cover · from 14:00</b><span class="stack"><em>'+(ots.length?ots.length+' OT list'+(ots.length>1?'s':'')+' today':'No elective OT listed')+'</em></span></div><span class="chev" aria-hidden="true">›</span></summary>'+
         '<div class="crew">'+(ots.length?ots.map(c=>'<div class="brow"><h4>'+esc(cleanW(c.where))+(c.notes.length?' <span>— '+esc(c.notes.join(' '))+'</span>':'')+'</h4><div class="tags">'+c.names.map(n=>tag(n,(c.roles||{})[n])).join('')+'</div></div>').join(''):'<p class="hint">No elective OT lists on the roster this day.</p>')+'</div></details></div>'}
+    {const peri=d.spots.some(x=>x.peri);const oj=(R.detail[td]||[]).filter(c=>c.names.length&&!c.names.includes(me)&&!(peri&&/^(Anaes clinic|Pain clinic|Periphery)$/.test(Core.colName(c.where))));
+      if(oj.length){const nd=new Set(oj.flatMap(c=>c.names)).size,ok=td+'|others';
+        h+='<div class="jobs"><h3>Rest of the department</h3><details class="job others"'+(openJobs.has(ok)?' open':'')+' data-k="'+esc(ok)+'"><summary><div class="ic" style="background:var(--tqd);color:#fff">ALL</div><div class="jt"><b>Other jobs '+(diff===0?'today':'this day')+'</b><span class="stack"><em style="margin-left:0">'+oj.length+' job'+(oj.length>1?'s':'')+' · '+nd+' doctor'+(nd>1?'s':'')+'</em></span></div><span class="chev" aria-hidden="true">›</span></summary>'+
+          '<div class="crew">'+oj.map(c=>'<div class="brow"><h4>'+jobTxt({where:c.where,pas:false,notes:c.notes||[]})+'</h4><div class="tags">'+c.names.map(n=>tag(n,(c.roles||{})[n])).join('')+'</div></div>').join('')+'</div></details></div>'}}
     h+=myRemHtml(new Date(ty,tmo-1,td))+impHtml(new Date(ty,tmo-1,td))+calHtml(new Date(ty,tmo-1,td));
     slip.innerHTML=h;
 }

@@ -93,7 +93,14 @@ header .goldline{position:absolute;left:0;right:0;bottom:0;height:4px;background
 .slip .place{font-size:16px;font-weight:500;display:flex;gap:6px;align-items:baseline}
 .slip .place::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--gold);transform:translateY(-2px)}
 .times{display:grid;grid-template-columns:1fr 1fr;margin:0 22px 0 26px;border-radius:16px;background:var(--goldl)}
-.times div{padding:14px 18px}.times div+div{border-left:1px solid light-dark(#efe1b6,#4a3c14)}
+.times>label{position:relative;display:block;padding:14px 18px;cursor:pointer;border-radius:16px}.times>label+label{border-left:1px solid light-dark(#efe1b6,#4a3c14);border-radius:0 16px 16px 0}
+.times>label:first-child{border-radius:16px 0 0 16px}
+.times input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;padding:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.times>label:focus-within{outline:2px solid var(--gold);outline-offset:-2px}
+.times span i{font-style:normal;opacity:.7;font-size:12px}
+.times label.chg b{color:var(--gold)}
+.adjrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 22px 0 26px;color:var(--mut);font-size:13px;font-weight:600;min-height:20px}
+.adjrow .btn{padding:6px 14px;font-size:13px;min-height:32px}
 .times b{display:block;font:700 34px/1.05 Rokkitt,Georgia,serif;white-space:nowrap;margin-top:2px}
 .times span{color:var(--mut);font-size:13px;font-weight:600}
 .team{padding:18px 22px 4px 26px}
@@ -535,6 +542,8 @@ function dutyFor(R,me,day,rules){const code=(R.prelim[day]||{})[me]||'';let sh=s
     if(rest)sh={kind:'off',rest}}
   const same=sh.kind==='off'||!code?[]:Object.entries(R.prelim[day]||{}).filter(([n,c])=>n!==me&&c===code).map(([n])=>n).sort();
   const label=sh.kind==='oncall'?'CALL':rest?(/^Public/.test(rest)?'PH':rest==='Post-call'?'POST':'OFF'):(code.toUpperCase()==='P'?'PERI':code)||(sh.kind==='oncall'?'CALL':sh.kind==='pm'?'PM':spots.length?(isPcol(spots[0].where)?'PERI':shortJob(spots[0].where)):'');
+  if(sh.in&&R.month){const[y,m]=R.month.split('-').map(Number);const o=(rules.adj||{})[y+'-'+pad(m)+'-'+pad(day)];
+    if(o&&(o.in||o.out)){const ni=o.in||sh.in,no=o.out||sh.out;sh=Object.assign({},sh,{def:{in:sh.in,out:sh.out,next:!!sh.next},in:ni,out:no,next:no<=ni,adj:true})}}
   return{day,code,label,shift:sh,spots,same}}
 function passiveOf(R,day){const out=[];(R.detail[day]||[]).forEach(c=>Object.entries(c.roles||{}).forEach(([n,r])=>{if(/^PAS/i.test(r)&&/call/i.test(c.where))out.push({n,where:c.where})}));return out}
 function shortJob(w){w=String(w||'').replace(/\s*\([^)]*\)/g,'');const p=w.split('·').map(x=>x.trim()).filter(Boolean);
@@ -542,7 +551,7 @@ function shortJob(w){w=String(w||'').replace(/\s*\([^)]*\)/g,'');const p=w.split
 function summary(d){if(!d.code&&!d.spots.length)return'No entry on the roster';const code=d.label||d.code;
   if(d.shift.kind==='off')return(d.shift.rest||code)+' — off';
   const sp=d.spots.map(s=>[wlab(s.where,s.pas),s.notes.join(' ')].filter(Boolean).join(' – ')+(s.with.length?' with '+s.with.join(', '):'')).join('; ');
-  const t=d.shift.kind==='oncall'?(d.shift.passive?'Passive call 14:00–21:00, covers Elective OT from 14:00':'On-call 08:00 – 08:00 next day'):d.shift.kind==='pm'?'PM shift 14:00–21:00':'08:00–17:00';
+  const t=d.shift.adj?(d.shift.kind==='oncall'?(d.shift.passive?'Passive call ':'On-call '):d.shift.kind==='pm'?'PM shift ':'')+d.shift.in+'–'+d.shift.out+(d.shift.next?' next day':'')+' (adjusted)':d.shift.kind==='oncall'?(d.shift.passive?'Passive call 14:00–21:00, covers Elective OT from 14:00':'On-call 08:00 – 08:00 next day'):d.shift.kind==='pm'?'PM shift 14:00–21:00':'08:00–17:00';
   return[code,t,sp].filter(Boolean).join(' · ')}
 function addDays(y,m,d,n){const x=new Date(y,m-1,d+n);return[x.getFullYear(),x.getMonth()+1,x.getDate()]}
 function events(R,me,ym,rules,fromDate){
@@ -571,7 +580,7 @@ function ics(evts,me,cancel){const esc=s=>String(s).replace(/\\/g,'\\\\').replac
 function dutyDays(R,me,ym,rules,fromDay){const[y,m]=ym.split('-').map(Number);const dim=new Date(y,m,0).getDate();const out=[];
   for(let d=1;d<=dim;d++){if(!R.prelim[d])continue;const ds=y+'-'+pad(m)+'-'+pad(d);if(fromDay&&ds<fromDay)continue;const du=dutyFor(R,me,d,rules);
     if(!du.label||du.shift.rest==='Weekend')continue;const[ny,nm,nd]=addDays(y,m,d,1);const sh=du.shift;
-    const kt=sh.kind==='oncall'?(sh.passive?'Passive call 14:00–21:00':'On-call 08:00 – 08:00'):sh.kind==='off'?(sh.rest||'Off / leave'):sh.kind==='pm'?'PM 14:00–21:00':sh.in?sh.in+'–'+sh.out:'';
+    const kt=sh.adj?(sh.kind==='oncall'?(sh.passive?'Passive call ':'On-call '):sh.kind==='pm'?'PM ':'')+sh.in+'–'+sh.out:sh.kind==='oncall'?(sh.passive?'Passive call 14:00–21:00':'On-call 08:00 – 08:00'):sh.kind==='off'?(sh.rest||'Off / leave'):sh.kind==='pm'?'PM 14:00–21:00':sh.in?sh.in+'–'+sh.out:'';
     out.push({key:'a'+d,allDay:true,start:ds+'T00:00:00',end:ny+'-'+pad(nm)+'-'+pad(nd)+'T00:00:00',subject:'SASMEC · '+du.label+(kt?' · '+kt:''),body:summary(du)})}
   return out}
 // read a calendar file (.ics from Google, Outlook, Apple or an email invite) into simple events within [from,to] (ms)
@@ -648,7 +657,7 @@ let dbDoc=null;
 function local(save){try{if(save)localStorage.setItem('sasmec',JSON.stringify(st));else{const v=localStorage.getItem('sasmec');if(v)Object.assign(st,JSON.parse(v))}}catch(e){}}
 let saving=Promise.resolve();
 function save(){local(true);pushSoon();if(dbDoc){const snap=JSON.stringify(st);saving=saving.then(()=>dbDoc.set({json:snap,at:Date.now()})).catch(()=>{})}}
-const rules=()=>({pm:st.pm,off:st.off,oncall:st.oncall||'',hol:st.hol||''});
+const rules=()=>({pm:st.pm,off:st.off,oncall:st.oncall||'',hol:st.hol||'',adj:st.adj||{}});
 function fill(){$('link').value=st.link||'';$('pmCodes').value=st.pm;$('offCodes').value=st.off;$('ocCodes').value=st.oncall||'';$('hol').value=st.hol||'';setOpen()}
 function setOpen(){const l=(st.link||'').trim();const ok=/^https:\/\//.test(l);$('open').href=ok?l:'#';$('open').style.opacity=ok?1:.5}
 $('link').addEventListener('input',()=>{st.link=$('link').value.trim();setOpen()});
@@ -677,6 +686,11 @@ function viewDate(){return sel||new Date()}
 function step(n){const d=new Date(viewDate());d.setDate(d.getDate()+n);sel=d;render(true)}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('tmw').onclick=()=>{sel=null;render(true)};
 $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b||!st.roster)return;const[y,m]=st.roster.month.split('-').map(Number);sel=new Date(y,m-1,+b.dataset.d);render(true);$('slip').scrollIntoView({behavior:'smooth',block:'start'})});
+$('slip').addEventListener('change',e=>{const i=e.target.closest('input[data-adj]');if(!i)return;const iso=i.dataset.iso,w=i.dataset.adj,v=i.value;
+  const A=st.adj=st.adj||{};const o=Object.assign({},A[iso]);delete o[w];A[iso]=o;
+  const R=st.roster;const def=R&&st.me?Core.dutyFor(R,st.me,+iso.slice(8),rules()).shift:{};
+  if(/^\d\d:\d\d$/.test(v)&&v!==def[w])o[w]=v;if(!o.in&&!o.out)delete A[iso];save();render()});
+$('slip').addEventListener('click',e=>{const b=e.target.closest('[data-adjreset]');if(!b)return;if(st.adj)delete st.adj[b.dataset.adjreset];save();render()});
 const TITLES=['Consultant','Specialist','Registrar','PG MO','Service MO'];
 const TCLS=t=>t==='PG MO'?'PG':t==='Service MO'?'Service':t;
 const SEED_TXT="";
@@ -715,7 +729,10 @@ function render(scroll){
     const lab=rel?'<b>'+esc(rel.replace(' · ',''))+'</b> · '+esc(label.slice(rel.length)):esc(label);
     let h='<div class="top"><div class="code" style="font-size:'+((d.label||'—').length>3?'26px':'38px')+'">'+esc(d.label||'—')+'</div><div><div class="date">'+lab+'</div><div class="what">'+what+'</div>'+
       (d.shift.rest&&/^Public/.test(d.shift.rest)?'<div class="place">'+esc(d.shift.rest.replace('Public holiday · ',''))+'</div>':'')+(d.shift.rest?'':d.spots.map(s=>'<div class="place">'+esc(whereTxt(s))+'</div>').join(''))+'</div></div>';
-    if(d.shift.in)h+='<div class="times"><div><span>Sign in</span><b>'+d.shift.in+'</b></div><div><span>Sign out'+(d.shift.next?' · next day':'')+'</span><b>'+d.shift.out+'</b></div></div>';
+    if(d.shift.in){const iso=ty+'-'+pad2(tmo)+'-'+pad2(td),o=(st.adj||{})[iso]||{};
+      const cell=(w,lab,t)=>'<label class="'+(o[w]?'chg':'')+'"><span>'+lab+' <i aria-hidden="true">✎</i></span><b>'+t+'</b><input type="time" data-adj="'+w+'" data-iso="'+iso+'" value="'+t+'" aria-label="Change '+lab.split(' · ')[0].toLowerCase()+' time for this day"></label>';
+      h+='<div class="times">'+cell('in','Sign in',d.shift.in)+cell('out','Sign out'+(d.shift.next?' · next day':''),d.shift.out)+'</div>';
+      h+=d.shift.adj?'<div class="adjrow"><span>Changed · usually '+d.shift.def.in+'–'+d.shift.def.out+'</span><button type="button" class="btn" data-adjreset="'+iso+'">Reset</button></div>':'<div class="adjrow"><span>Tap a time to change it for this day</span></div>'}
     const person=(n,role,cur)=>{const p=who(n);const jobs=Core.jobsOf(R,td,n);const pas=jobs.some(isPasJob);const other=jobs.filter(j=>j.where!==cur&&!isPasJob(j)&&!(pas&&Core.isPMcol(j.where)));
       const line=n===me?'':(pas?'<span class="role" style="margin-left:0">Passive call</span>':'')+(other.length?(pas?' · ':'')+'Also: '+other.map(jobTxt).join(' · '):'');
       return'<div class="person tt '+esc(p.title)+'"><div class="av">'+esc(n)+'</div><div><div class="nm">'+esc(p.name||n)+(p.title?'<small>'+esc(p.title+(p.sub?' · '+p.sub:''))+'</small>':'')+'</div>'+(line?'<div class="jb">'+line+'</div>':'')+'</div></div>'};

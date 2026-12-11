@@ -202,7 +202,7 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
   <h2>Notifications</h2>
   <p class="hint">Get your reminders as notifications on this phone, even when the app is closed.</p>
   <div class="opts" style="margin-top:8px"><label class="chk"><input type="checkbox" id="pushOn"> Send reminders to this device</label></div>
-  <div class="row" style="margin-top:10px"><button class="btn" id="pushTest" hidden>Send a test notification</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="pushTest" hidden>Send a test sign-in reminder</button></div>
   <p class="hint" id="pushMsg"></p>
   <h3 class="sub3">Which reminders</h3>
   <div class="opts expOpts">
@@ -883,12 +883,18 @@ async function pushSync(force){if(!st.push||!pushCan())return;try{if(!(await pus
     const ev=pushEvents();const body=JSON.stringify({sub:sub.toJSON(),ev});const sig=String(body.length)+':'+[...body].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
     if(!force&&localStorage.getItem('sasmec.pushSig')===sig){pushUI();return}
     const r=await fetch(PUSH.url+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body});const j=await r.json();if(!r.ok)throw new Error(j.error||'HTTP '+r.status);
-    localStorage.setItem('sasmec.pushSig',sig);PUSH.next=j.next;PUSH.n=j.n;pushUI()}
+    localStorage.setItem('sasmec.pushSig',sig);PUSH.next=j.next;PUSH.n=j.n;PUSH.last=j.last;PUSH.beat=j.beat;pushUI()}
   catch(e){pushUI('<span class="err">Could not reach the notification server. It will try again next time you open the app.</span>')}}
 function pushUI(msg){const on=!!st.push;$('pushOn').checked=on;$('pushTest').hidden=!on;
   if(msg!==undefined){$('pushMsg').innerHTML=msg;return}
   if(!pushCan()){$('pushMsg').innerHTML=onIOS&&!asApp()?'Add My Job to your Home Screen first (Share → Add to Home Screen), open it from there, then turn this on.':'This browser can’t show notifications.';return}
-  $('pushMsg').innerHTML=!on?'':PUSH.n===undefined?'On.':PUSH.n?'<span class="ok">On.</span> '+PUSH.n+' reminder'+(PUSH.n===1?'':'s')+' scheduled. Next: '+esc(when(PUSH.next))+'.':'<span class="ok">On.</span> No reminders left in this roster — load next month’s roster to get more.'}
+  $('pushMsg').innerHTML=!on?'':PUSH.n===undefined?'On.':PUSH.n?'<span class="ok">On.</span> '+PUSH.n+' reminder'+(PUSH.n===1?'':'s')+' scheduled. Next: '+esc(when(PUSH.next))+'.':'<span class="ok">On.</span> No reminders left in this roster — load next month’s roster to get more.';
+  $('pushMsg').innerHTML+=pushHealth()}
+// what the server last did: when its timer last ran, and how the last notification went
+function pushHealth(){let h='';const L=PUSH.last;
+  if(PUSH.beat&&Date.now()-PUSH.beat>30*60000)h+='<br><span class="err">The notification server’s timer has stopped, so reminders can’t go out. Please tell Claude.</span>';
+  if(L&&L.at)h+='<br>Last notification: '+esc(when(L.at))+' — '+(L.status>=200&&L.status<300?'<span class="ok">delivered to Apple/Google</span>':L.status===403?'<span class="err">refused (key problem). Turn notifications off and on again.</span>':'<span class="err">failed'+(L.status?' ('+L.status+')':'')+'</span>');
+  return h}
 // own reminders: st.rem=[{id,title,at:'YYYY-MM-DDTHH:MM' (Malaysia time),before:minutes}]
 const SIGNURL={ehr:'https://ehr.sasmec.edu.my/loginntv2.asp',huris:'https://sso.iium.edu.my:8448/cas/login?service=https%3A%2F%2Fhuris.iium.edu.my%2Fonline%2Fj_spring_cas_security_check'};
 const signUrl=()=>SIGNURL[st.signLink||'ehr'];
@@ -951,9 +957,9 @@ $('pushOn').addEventListener('change',async e=>{const box=e.target;
   catch(err){box.checked=false;st.push=0;local(true);pushUI('<span class="err">Could not turn on notifications: '+esc(err&&err.message||String(err))+'</span>')}
   finally{box.disabled=false}});
 $('pushTest').onclick=async()=>{const b=$('pushTest');b.disabled=true;$('pushMsg').textContent='Sending…';
-  try{const sub=await pushSub();if(!sub||!(await pushPrep()))throw 0;await pushSync(false);
-    const r=await fetch(PUSH.url+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})});const j=await r.json();
-    pushUI(j.ok?'<span class="ok">Sent.</span> It should arrive in a few seconds.':'<span class="err">The test didn’t go through. Turn notifications off and on again.</span>')}
+  try{const sub=await pushSub();if(!sub||!(await pushPrep()))throw 0;await pushSync(true);
+    const r=await fetch(PUSH.url+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint,url:signUrl()})});const j=await r.json();
+    pushUI(j.ok?'<span class="ok">Test sign-in reminder set for '+esc(when(j.at).slice(-5))+'.</span> It comes the same way as your real reminders, within about a minute. You can close the app.':'<span class="err">The test didn’t go through. Turn notifications off and on again.</span>')}
   catch(e){pushUI('<span class="err">Could not send a test. Check your internet connection.</span>')}
   b.disabled=false};
 $('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!x.o&&!x.a&&!myRemCal().length){$('calMsg').innerHTML='<span class="err">Tick at least one reminder under Notifications, or the all-day option above.</span>';return}
@@ -1030,7 +1036,9 @@ async function macInit(){try{desk=window.claude?await window.claude.use('desktop
   macTray();macTick();setInterval(()=>{macTick();if(new Date().getSeconds()<30)macTray()},30000)}
 local(false);if(fixAD())local(true);if(st.roster)Core.clean(st.roster);if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
 if(Array.isArray(st.rem)){const cut=Date.now()-30*864e5;st.rem=st.rem.filter(r=>remAt(r)>cut)}foldInit();renderMyRem();remDefaults();$('signLink').value=st.signLink||'ehr';
-pushUI();if(st.push)pushSync(false);else pushPrep();
+pushUI();PUSH.at=Date.now();if(st.push)pushSync(true);else pushPrep();
+// re-send the schedule whenever the app comes back to the front, so the server always has it
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&st.push&&Date.now()-(PUSH.at||0)>5*60000){PUSH.at=Date.now();pushSync(true)}});
 // tapping a sign-in / sign-out notification opens this chooser (iPhone can't show buttons on the notification itself)
 function signSheet(on){const sh=$('signSheet');sh.hidden=!on;if(on){$('ins').hidden=true}}
 $('signX').onclick=()=>signSheet(false);$('signEhr').addEventListener('click',()=>signSheet(false));$('signHuris').addEventListener('click',()=>signSheet(false));

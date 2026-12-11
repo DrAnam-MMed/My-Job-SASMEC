@@ -1,7 +1,8 @@
 // My Job SASMEC push server (Cloudflare Worker).
 // The app sends its upcoming reminders (with exact times) and the phone's push address here.
 // A cron trigger runs every minute and sends any reminder that falls due in that minute.
-// Storage (KV binding PUSH):  vapid -> server keys,  subs -> list of ids,  s:<id> -> {sub, ev:[{t,title,body}]}
+// Storage (KV binding PUSH):  vapid -> server keys,  subs -> list of ids,  s:<id> -> {sub, ev:[{t,title,body}], last},
+// jwt:<push service> -> signed VAPID token (reused for hours, as Apple asks),  beat -> time of the last timer run (every 10 min).
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -11,6 +12,8 @@ const CORS = {
 };
 const SUBJECT = 'https://dranam-mmed.github.io/My-Job-SASMEC/';
 const MAX_EVENTS = 400;
+const CATCHUP = 15 * 60000; // a timer run that was late or skipped is made up by the next one, up to 15 minutes later
+const JWT = {};
 
 const enc = new TextEncoder();
 const b64u = buf => {
@@ -53,13 +56,23 @@ export async function vapidKeys(kv) {
   return keys;
 }
 
-async function vapidHeader(endpoint, keys) {
+// Apple asks servers not to make a new token more often than once an hour, so one token is kept and reused for 11 hours.
+async function vapidHeader(endpoint, keys, kv) {
   const aud = new URL(endpoint).origin;
-  const head = b64u(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
-  const body = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SUBJECT })));
-  const key = await crypto.subtle.importKey('jwk', keys.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(head + '.' + body));
-  return 'vapid t=' + head + '.' + body + '.' + b64u(sig) + ', k=' + keys.pub;
+  const now = Math.floor(Date.now() / 1000);
+  let c = JWT[aud];
+  if ((!c || c.pub !== keys.pub || c.exp - now < 3600) && kv) c = await kv.get('jwt:' + aud, 'json').catch(() => null);
+  if (!c || c.pub !== keys.pub || c.exp - now < 3600) {
+    const exp = now + 12 * 3600;
+    const head = b64u(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+    const body = b64u(enc.encode(JSON.stringify({ aud, exp, sub: SUBJECT })));
+    const key = await crypto.subtle.importKey('jwk', keys.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(head + '.' + body));
+    c = { t: head + '.' + body + '.' + b64u(sig), exp, pub: keys.pub };
+    if (kv) await kv.put('jwt:' + aud, JSON.stringify(c), { expirationTtl: 12 * 3600 });
+  }
+  JWT[aud] = c;
+  return 'vapid t=' + c.t + ', k=' + keys.pub;
 }
 
 // ---- RFC 8291 message encryption (aes128gcm) ----
@@ -85,12 +98,12 @@ export async function encrypt(sub, payload) {
   return concat(head, asPub, ct);
 }
 
-export async function sendPush(sub, msg, keys, fetcher = fetch) {
+export async function sendPush(sub, msg, keys, fetcher = fetch, kv) {
   const body = await encrypt(sub, JSON.stringify(msg));
   const r = await fetcher(sub.endpoint, {
     method: 'POST',
     headers: {
-      Authorization: await vapidHeader(sub.endpoint, keys),
+      Authorization: await vapidHeader(sub.endpoint, keys, kv),
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
       TTL: '3600',
@@ -106,11 +119,13 @@ async function ids(kv) { return (await kv.get('subs', 'json')) || []; }
 async function addId(kv, id) { const l = await ids(kv); if (!l.includes(id)) { l.push(id); await kv.put('subs', JSON.stringify(l)); } }
 async function dropId(kv, id) { const l = await ids(kv); if (l.includes(id)) await kv.put('subs', JSON.stringify(l.filter(x => x !== id))); await kv.delete('s:' + id); }
 
+const okUrl = u => /^https:\/\/[^\s]{1,290}$/.test(u || '') ? u : undefined;
 const okSub = s => s && typeof s.endpoint === 'string' && /^https:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth;
 const clean = ev => (Array.isArray(ev) ? ev : [])
   .filter(e => e && Number.isFinite(e.t))
-  .map(e => ({ t: Math.round(e.t / 60000) * 60000, title: String(e.title || '').slice(0, 120), body: String(e.body || '').slice(0, 300), sign: e.sign ? 1 : 0, url: /^https:\/\/[^\s]{1,290}$/.test(e.url || '') ? e.url : undefined }))
+  .map(e => ({ t: Math.round(e.t / 60000) * 60000, title: String(e.title || '').slice(0, 120), body: String(e.body || '').slice(0, 300), sign: e.sign ? 1 : 0, url: okUrl(e.url) }))
   .filter(e => e.t > Date.now() - 60000)
+  .filter((e, i, a) => !a.slice(0, i).some(x => x.t === e.t && x.title === e.title))
   .sort((a, b) => a.t - b.t)
   .slice(0, MAX_EVENTS);
 
@@ -127,23 +142,37 @@ export async function handle(req, env) {
     if (url.pathname === '/sub') {
       if (!okSub(data.sub)) return json({ error: 'bad subscription' }, 400);
       const id = await sha(data.sub.endpoint);
+      const old = await kv.get('s:' + id, 'json');
+      const tests = old ? (old.ev || []).filter(e => e.test && e.t > Date.now() - 60000) : [];
       const ev = clean(data.ev);
-      await kv.put('s:' + id, JSON.stringify({ sub: { endpoint: data.sub.endpoint, keys: { p256dh: data.sub.keys.p256dh, auth: data.sub.keys.auth } }, ev, at: Date.now() }));
+      const all = ev.concat(tests).sort((a, b) => a.t - b.t);
+      await kv.put('s:' + id, JSON.stringify({ sub: { endpoint: data.sub.endpoint, keys: { p256dh: data.sub.keys.p256dh, auth: data.sub.keys.auth } }, ev: all, at: Date.now(), last: old && old.last }));
       await addId(kv, id);
-      return json({ ok: true, n: ev.length, next: ev[0] ? ev[0].t : null });
+      return json({ ok: true, n: ev.length, next: ev[0] ? ev[0].t : null, last: (old && old.last) || null, beat: Number(await kv.get('beat')) || null });
     }
     if (url.pathname === '/unsub') {
       if (!data.endpoint) return json({ error: 'bad request' }, 400);
       await dropId(kv, await sha(data.endpoint));
       return json({ ok: true });
     }
-    if (url.pathname === '/test') {
+    if (url.pathname === '/status') {
       if (!data.endpoint) return json({ error: 'bad request' }, 400);
       const rec = await kv.get('s:' + (await sha(data.endpoint)), 'json');
+      const now = Date.now();
+      const ev = rec ? rec.ev.filter(e => e.t > now) : [];
+      return json({ ok: true, registered: !!rec, n: ev.length, next: ev[0] ? ev[0].t : null, last: (rec && rec.last) || null, beat: Number(await kv.get('beat')) || null });
+    }
+    if (url.pathname === '/test') {
+      if (!data.endpoint) return json({ error: 'bad request' }, 400);
+      const id = await sha(data.endpoint);
+      const rec = await kv.get('s:' + id, 'json');
       if (!rec) return json({ error: 'not registered' }, 404);
-      const status = await sendPush(rec.sub, { title: 'My Job SASMEC', body: 'Test notification — reminders will arrive like this.', tag: 'test' }, await vapidKeys(kv));
-      if (status === 404 || status === 410) await dropId(kv, await sha(data.endpoint));
-      return json({ ok: status >= 200 && status < 300, status });
+      // A sign-in reminder made like the real ones: queued for the next minute and sent by the timer, so it tests the whole path.
+      const t = Math.ceil((Date.now() + 20000) / 60000) * 60000;
+      const hm = new Date(t + 8 * 3600000).toISOString().slice(11, 16);
+      rec.ev = rec.ev.filter(e => !e.test).concat({ t, title: 'Sign in at ' + hm + ' · test', body: 'Test sign-in reminder from My Job SASMEC. Your real reminders come the same way.', sign: 1, url: okUrl(data.url), test: 1 }).sort((a, b) => a.t - b.t);
+      await kv.put('s:' + id, JSON.stringify(rec));
+      return json({ ok: true, at: t });
     }
     return json({ error: 'not found' }, 404);
   } catch (e) {
@@ -151,24 +180,35 @@ export async function handle(req, env) {
   }
 }
 
-// send everything due in the minute that ends at `when`
+// send everything that has fallen due and not been sent yet (normally just the minute that ends at `when`)
 export async function tick(env, when, fetcher = fetch) {
   const kv = env.PUSH;
+  if (when % 600000 === 0) await kv.put('beat', String(when));
   const list = await ids(kv);
   if (!list.length) return [];
-  const keys = await vapidKeys(kv);
+  let keys = null;
   const sent = [];
   for (const id of list) {
     const rec = await kv.get('s:' + id, 'json');
     if (!rec) { await dropId(kv, id); continue; }
-    const due = rec.ev.filter(e => e.t <= when && e.t > when - 60000);
+    const due = rec.ev.filter(e => e.t <= when && e.t > when - CATCHUP);
+    if (!due.length && !rec.ev.some(e => e.t <= when)) continue;
+    keys = keys || await vapidKeys(kv);
+    let gone = false, last = null;
     for (const e of due) {
       try {
-        const status = await sendPush(rec.sub, { title: e.title, body: e.body, tag: 'r' + e.t, sign: e.sign ? 1 : 0, url: e.url }, keys, fetcher);
+        const status = await sendPush(rec.sub, { title: e.title, body: e.body, tag: 'r' + e.t, sign: e.sign ? 1 : 0, url: e.url }, keys, fetcher, kv);
         sent.push({ id, t: e.t, status });
-        if (status === 404 || status === 410) { await dropId(kv, id); break; }
-      } catch (err) { sent.push({ id, t: e.t, error: String(err) }); }
+        last = { at: Date.now(), t: e.t, status, title: e.title.slice(0, 60) };
+        if (status === 404 || status === 410) { gone = true; break; }
+      } catch (err) { sent.push({ id, t: e.t, error: String(err) }); last = { at: Date.now(), t: e.t, status: 0, error: String(err).slice(0, 120), title: e.title.slice(0, 60) }; }
     }
+    if (gone) { await dropId(kv, id); continue; }
+    // drop what was sent (and anything too old), reading again so a phone update made meanwhile isn't lost
+    const cur = (await kv.get('s:' + id, 'json')) || rec;
+    cur.ev = cur.ev.filter(e => e.t > when);
+    if (last) cur.last = last;
+    await kv.put('s:' + id, JSON.stringify(cur));
   }
   return sent;
 }

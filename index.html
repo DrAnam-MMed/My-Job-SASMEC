@@ -70,12 +70,22 @@ header .ava.has{border:2px solid var(--gold);background:none;box-shadow:0 4px 14
 header .ava img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 header .ava:focus-visible{outline:2px solid #fff;outline-offset:3px}
 header .goldline{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--gold)}
+header .in>div:not(.mark){min-width:0}.eyebrow .sh{display:none}
+/* phones: a slimmer banner, about two thirds of the full height, every line kept to one row */
+@media(max-width:520px){
+header{padding:22px 14px 78px}header .in{gap:11px}
+.mark,.mark svg{width:44px;height:44px}.mark{border-radius:11px}
+.eyebrow{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eyebrow .lg,header p .lg{display:none}.eyebrow .sh{display:inline}
+header h1{font-size:min(26px,6.6vw);margin:1px 0 0}
+header p{margin:3px 0 0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .ava{width:46px;height:46px}header .ava .ph{width:23px;height:23px}header .ava .plus{width:18px;height:18px;font-size:14px;line-height:18px}
+}
 </style>
 <header>
   <svg class="lat" aria-hidden="true"><defs><pattern id="st" width="56" height="56" patternUnits="userSpaceOnUse"><g fill="none" stroke="#fff" stroke-width="1.2"><rect x="16" y="16" width="24" height="24"/><rect x="16" y="16" width="24" height="24" transform="rotate(45 28 28)"/><circle cx="28" cy="28" r="4"/><path d="M0 0L8 8M56 0L48 8M0 56L8 48M56 56L48 48"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#st)"/></svg>
   <div class="in">
     <div class="mark"><svg viewBox="0 0 512 512" width="56" height="56" aria-hidden="true"> <defs> <linearGradient id="lgbg" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#00a6a2"/> <stop offset=".55" stop-color="#00918e"/> <stop offset="1" stop-color="#005f5c"/> </linearGradient> <linearGradient id="lggd" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#f0c040"/> <stop offset="1" stop-color="#d59f0f"/> </linearGradient> <linearGradient id="lgdr" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#ffffff"/> <stop offset="1" stop-color="#dff4f3"/> </linearGradient> </defs> <rect width="512" height="512" rx="112" fill="url(#lgbg)"/> <!-- eight-point star (rub el hizb) --> <g fill="none" stroke="url(#lggd)" stroke-width="14" stroke-linejoin="round"> <rect x="131" y="131" width="250" height="250" rx="10"/> <rect x="131" y="131" width="250" height="250" rx="10" transform="rotate(45 256 256)"/> </g> <!-- anaesthetic drop --> <path d="M256 128 C256 128 172 226 172 290 a84 84 0 0 0 168 0 C340 226 256 128 256 128Z" fill="url(#lgdr)"/> <!-- heartbeat line --> <path d="M124 300 H196 l18 -40 l26 92 l30 -150 l24 128 l16 -30 H388" fill="none" stroke="#d59f0f" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/> <path d="M196 300 l18 -40 l26 92 l30 -150 l24 128 l16 -30" fill="none" stroke="#006c6a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#lgclip)"/> <clipPath id="lgclip"><path d="M256 128 C256 128 172 226 172 290 a84 84 0 0 0 168 0 C340 226 256 128 256 128Z"/></clipPath> </svg></div>
-    <div><div class="eyebrow">SASMEC @IIUM · Department of Anaesthesiology</div><h1>My Job SASMEC</h1><p id="sub"></p></div>
+    <div><div class="eyebrow">SASMEC @IIUM · <span class="lg">Department of</span><span class="sh">Dept. of</span> Anaesthesiology</div><h1>My Job SASMEC</h1><p id="sub"></p></div>
     <button class="ava" id="ava" type="button" aria-label="Add a profile picture"><svg class="ph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg><img alt="" hidden><span class="plus" aria-hidden="true">+</span></button>
     <input type="file" id="avaFile" accept="image/*" hidden>
   </div>
@@ -758,7 +768,7 @@ function render(scroll){
   $('days').innerHTML=dh;$('monthTitle').textContent=new Date(ry,rm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' — '+me;
   $('monthCard').hidden=$('remCard').hidden=$('pushCard').hidden=false;$('docCard').hidden=false;renderDir();renderExp();renderImp();
   const t=$('d'+td);if(t&&ty===ry&&tmo===rm){const box=$('days');const x=t.offsetLeft-box.offsetLeft-80;if(x<box.scrollLeft||x>box.scrollLeft+box.clientWidth-150)box.scrollLeft=Math.max(0,x)}
-  $('sub').textContent='Roster: '+(R.name||R.month)+' · loaded '+new Date(R.loaded).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  {const t=(R.name||R.month)+' · loaded '+new Date(R.loaded).toLocaleDateString('en-GB',{day:'numeric',month:'short'});$('sub').title='Roster: '+t;$('sub').innerHTML='<span class="lg">Roster: </span>'+esc(t)}
   const lines=[];for(let i=1;i<=dim;i++)if(R.prelim[i])lines.push(i+': '+Core.summary(Core.dutyFor(R,me,i,rules())));
   const cols=[...new Set(Object.values(R.detail||{}).flatMap(cs=>cs.map(c=>c.where)))];
   $('debug').textContent='Sheets: '+R.sheets.prelim+' / '+(R.sheets.detail||'none')+'\nColumns read: '+cols.join(' | ')+'\nStaff: '+R.staff.join(' ')+'\n\n'+lines.join('\n')}

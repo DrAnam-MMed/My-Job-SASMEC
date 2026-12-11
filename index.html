@@ -200,10 +200,19 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
 </style>
 <section class="card" id="pushCard" hidden>
   <h2>Notifications</h2>
-  <p class="hint">Get your reminders as notifications on this phone, even when the app is closed. Choose which reminders under Calendar sync below.</p>
+  <p class="hint">Get your reminders as notifications on this phone, even when the app is closed.</p>
   <div class="opts" style="margin-top:8px"><label class="chk"><input type="checkbox" id="pushOn"> Send reminders to this device</label></div>
   <div class="row" style="margin-top:10px"><button class="btn" id="pushTest" hidden>Send a test notification</button></div>
   <p class="hint" id="pushMsg"></p>
+  <h3 class="sub3">Which reminders</h3>
+  <div class="opts expOpts">
+    <label class="chk"><input type="checkbox" data-x="n"> Tomorrow's duty, at 12:00 the day before</label>
+    <label class="chk"><input type="checkbox" data-x="i"> Sign-in reminders</label>
+    <label class="chk"><input type="checkbox" data-x="o"> Sign-out reminders</label>
+  </div>
+  <p class="hint" id="adjNote" hidden></p>
+  <details class="rmv"><summary>When they come</summary>
+    <p class="hint">Daily at 12:00 — tomorrow's duty and team. Sign-in reminder 1 minute before (07:59, PM 13:59) and sign-out reminder 1 minute after (17:01, PM 21:01, on-call 08:01 next day, passive call 13:59 / 21:01). If you change a day's sign in or out time, that day's reminders move with it. None on AL, X, weekends or public holidays — unless you are on-call. Academic day (AD) is a working day.</p></details>
   <label for="signLink">Tapping a sign-in or sign-out notification opens</label>
   <select id="signLink"><option value="ehr">eHR (SASMEC)</option><option value="huris">HURIS (IIUM)</option><option value="ask">Ask me each time</option></select>
   <h3 class="sub3">My reminders</h3>
@@ -220,13 +229,9 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
 </section>
 <section class="card" id="remCard" hidden>
   <h2>Calendar sync</h2>
-  <h3 class="sub3">Send reminders to my calendar</h3>
-  <p class="hint">Daily at 12:00 — tomorrow's duty and team. Sign-in reminder 1 minute before (07:59, PM 13:59) and sign-out reminder 1 minute after (17:01, PM 21:01, on-call 08:01 next day, passive call 13:59 / 21:01). None on AL, X, weekends or public holidays — unless you are on-call. Academic day (AD) is a working day.</p>
-  <div class="opts" id="expOpts" style="margin-top:8px">
-    <label class="chk"><input type="checkbox" data-x="n"> Tomorrow's duty, at 12:00 the day before</label>
-    <label class="chk"><input type="checkbox" data-x="i"> Sign-in reminders</label>
-    <label class="chk"><input type="checkbox" data-x="o"> Sign-out reminders</label>
-    <label class="chk"><input type="checkbox" data-x="a"> My duty as an all-day event (no alert)</label>
+  <p class="hint">Puts the reminders you chose under Notifications, and your own reminders, into your phone's calendar.</p>
+  <div class="opts expOpts" style="margin-top:8px">
+    <label class="chk"><input type="checkbox" data-x="a"> Also add my duty as an all-day event (no alert)</label>
   </div>
   <div class="row" style="margin-top:14px"><button class="btn pri" id="gSync" hidden>Sync to Google Calendar</button><button class="btn gold" id="dlIcs">Add to my calendar</button></div>
   <p class="hint" id="gMsg" hidden></p>
@@ -849,8 +854,14 @@ $('gcRemove').onclick=async()=>{if(syncing)return;const b=$('gcRemove');b.disabl
 const expOpt=()=>Object.assign({n:1,i:1,o:1,a:0},st.exp);
 function expEvents(){const R=st.roster,x=expOpt();const ev=Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>x[e.key[0]]);
   if(x.a)ev.push(...Core.dutyDays(R,st.me,R.month,rules(),todayIso().slice(0,10)));ev.push(...myRemCal());return ev.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0)}
-function renderExp(){const x=expOpt();$('expOpts').querySelectorAll('input').forEach(i=>i.checked=!!x[i.dataset.x])}
-$('expOpts').addEventListener('change',e=>{const i=e.target;if(!i.dataset.x)return;st.exp=Object.assign(expOpt(),{[i.dataset.x]:i.checked?1:0});save()});
+function renderExp(){const x=expOpt();document.querySelectorAll('.expOpts input[data-x]').forEach(i=>i.checked=!!x[i.dataset.x]);adjNote()}
+// days with a changed sign in/out time, from today on: the reminders follow these times
+function adjNote(){const R=st.roster,n=$('adjNote');const today=todayIso().slice(0,10);let L=[];
+  if(R&&st.me&&R.month){const[y,m]=R.month.split('-').map(Number);
+    L=Object.keys(st.adj||{}).filter(k=>k.slice(0,7)===R.month&&k>=today).sort().map(k=>{const sh=Core.dutyFor(R,st.me,+k.slice(8),rules()).shift;if(!sh.adj)return'';
+      return new Date(y,m-1,+k.slice(8)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+': sign in '+sh.in+', sign out '+sh.out+(sh.next?' next day':'')}).filter(Boolean)}
+  n.hidden=!L.length;n.innerHTML=L.length?'<b>Your changed times are used</b><br>'+L.map(esc).join('<br>'):''}
+document.querySelectorAll('.expOpts').forEach(b=>b.addEventListener('change',e=>{const i=e.target;if(!i.dataset.x)return;st.exp=Object.assign(expOpt(),{[i.dataset.x]:i.checked?1:0});save()}));
 
 // push notifications: the push server (worker/, on Cloudflare) sends the reminders at their times, even when the app is closed
 const pushCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&isSecureContext;
@@ -945,7 +956,7 @@ $('pushTest').onclick=async()=>{const b=$('pushTest');b.disabled=true;$('pushMsg
     pushUI(j.ok?'<span class="ok">Sent.</span> It should arrive in a few seconds.':'<span class="err">The test didn’t go through. Turn notifications off and on again.</span>')}
   catch(e){pushUI('<span class="err">Could not send a test. Check your internet connection.</span>')}
   b.disabled=false};
-$('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!x.o&&!x.a&&!myRemCal().length){$('calMsg').innerHTML='<span class="err">Tick at least one kind of event above.</span>';return}
+$('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!x.o&&!x.a&&!myRemCal().length){$('calMsg').innerHTML='<span class="err">Tick at least one reminder under Notifications, or the all-day option above.</span>';return}
   const ev=expEvents();
   if(!ev.length){$('calMsg').textContent='No days left in this roster to add.';return}
   if(!dl){const data=Core.ics(ev,st.me);const a=document.createElement('a');const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);

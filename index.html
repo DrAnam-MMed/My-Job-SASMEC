@@ -120,6 +120,13 @@ header .ava{width:46px;height:46px}header .ava .ph{width:23px;height:23px}header
 .chip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;background:var(--chip);font-weight:700;font-size:15px}
 .chip i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tq);color:#fff;font:700 12px/1 Figtree,sans-serif;font-style:normal}
 .chip.soft i{background:light-dark(#cfe3e3,#1d4a49);color:var(--ink)}
+.ovr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 22px 12px 26px;padding:10px 14px;border-radius:14px;background:var(--goldl);font-size:14px;font-weight:600}
+.ovr .btn,.dtools .btn{padding:6px 14px;font-size:14px;min-height:38px}
+.dtools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 22px 0 26px}.dtools .btn{padding:6px 6px;white-space:nowrap}.dtools:last-child{padding-bottom:22px}
+.ovrForm{margin:10px 22px 0 26px;padding:14px;border-radius:16px;background:var(--chip)}.ovrForm label{margin:0 0 8px;font-weight:500;display:flex;gap:10px;align-items:center}.ovrForm label input[type=radio]{width:20px;min-height:20px;margin:0;flex:none}
+.ovrForm select{margin:0 0 10px}.ovrForm .row .btn{min-height:40px}
+.slip.swL{animation:swL .22s ease-out}.slip.swR{animation:swR .22s ease-out}@keyframes swL{from{transform:translateX(28px);opacity:.4}}@keyframes swR{from{transform:translateX(-28px);opacity:.4}}
+.bakAsk{margin-top:12px;padding:14px;border-radius:14px;background:var(--goldl);font-size:15px}.bakAsk .row{margin-top:10px}
 .empty{padding:30px 26px;color:var(--mut);font-size:16px}
 .empty b{color:var(--ink);font:700 22px/1.2 Rokkitt,Georgia,serif;display:block;margin-bottom:6px}
 </style>
@@ -129,6 +136,7 @@ header .ava{width:46px;height:46px}header .ava .ph{width:23px;height:23px}header
 <style>.nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:14px}.nav .btn{padding:0 14px}.nav #prev,.nav #next{white-space:nowrap}.nav #tmw{font-size:15px;line-height:1.15;flex-direction:column;gap:1px;justify-self:stretch;padding:4px 10px}.nav #tmw small{font-size:12px;color:var(--tq);font-weight:700}.nav #tmw:disabled{cursor:default;background:var(--chip)}.nav #prev{justify-self:start}.nav #next{justify-self:end}</style>
 <div class="nav" id="nav" hidden><button class="btn" id="prev" aria-label="Previous day">‹ Prev</button><button class="btn" id="tmw">Today</button><button class="btn" id="next" aria-label="Next day">Next ›</button></div>
 <div class="row" style="margin-top:10px"><button class="btn pri" id="refresh">↻ Refresh roster</button><span id="refMsg" class="hint"></span></div>
+<section class="card chg" id="chgCard" hidden aria-live="polite"></section>
 
 <style>
 .days{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px;scroll-snap-type:x mandatory;scrollbar-width:thin}
@@ -138,11 +146,15 @@ header .ava{width:46px;height:46px}header .ava .ph{width:23px;height:23px}header
 .day i{display:block;width:6px;height:6px;border-radius:50%;margin:5px auto 0;background:var(--k,transparent)}
 .day.tm{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 .day.sel{background:var(--tq);border-color:var(--tq);color:#fff;box-shadow:0 6px 14px rgba(0,145,142,.3)}.day.sel small{color:#d3f0ef}.day.sel i{background:#fff}
+.mtabs{display:flex;gap:8px;margin:4px 0 6px;overflow-x:auto}.mtabs .btn{min-height:36px;padding:0 14px;font-size:14px;border-radius:999px}.mtabs .btn.on{background:var(--tq);border-color:var(--tq);color:#fff}
+.chg{border-left:6px solid var(--gold)}.chg h2{font-size:21px}.chg ul{list-style:none;margin:10px 0 0;padding:0}.chg li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}.chg li:first-child{border-top:0}
+.chg li b{display:block;font-size:14px}.chg li s{color:var(--mut)}.chg li .to{color:var(--tqd);font-weight:700}.chg .row{margin-top:12px}.chg .row .btn{min-height:40px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:13px;margin-top:8px}
 .legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--k)}
 </style>
 <section class="card" id="monthCard" hidden>
   <h2 id="monthTitle">This month</h2>
+  <div class="mtabs" id="mtabs" hidden></div>
   <div class="days" id="days"></div>
   <div class="legend"><span style="--k:var(--tq)">Normal</span><span style="--k:var(--gold)">PM</span><span style="--k:#1d3f57">On-call</span><span style="--k:#9aa9a9">Off / leave</span></div>
 </section>
@@ -332,9 +344,16 @@ details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summar
     <div class="row" style="margin-top:8px"><button class="btn pri" id="bulkApply">Apply list</button><span id="bulkMsg" class="hint"></span></div>
   </details>
 </section>
+<section class="card" id="bakCard">
+  <h2>Backup</h2>
+  <p class="hint">Save everything this app keeps on your phone (rosters, doctor names and titles, your reminders, changed times, swaps and leave, settings and photo) in one file. Keep it in Files, iCloud Drive or Google Drive. On a new phone, or if the app loses its data, restore it from that file.</p>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="bakSave">Save a backup</button><button class="btn" id="bakPick">Restore from a backup</button><input type="file" id="bakFile" accept=".json,application/json" hidden></div>
+  <div id="bakAsk" class="bakAsk" hidden></div>
+  <p id="bakMsg" class="hint"></p>
+</section>
 <section class="card" id="pwaCard" hidden><h2>Install the app</h2><p class="hint" id="pwaText"></p><div class="row" style="margin-top:12px"><button class="btn pri" id="pwaBtn" hidden>Install My Job SASMEC</button></div></section>
 <div class="privacy"><b>Your data stays on this device</b>
-  <p>Your roster file, settings, the reminders and events you add, and your profile picture are stored only on this phone. They are not uploaded or shared with anyone.</p>
+  <p>Your roster file, settings, the reminders and events you add, and your profile picture are stored only on this phone, and in any backup file you choose to save. They are not uploaded or shared with anyone.</p>
   <p>The one exception: if you turn on notifications, the time, title and short note of each upcoming reminder are sent to this app's own notification server, only so it can send them to this phone. Turning notifications off removes them from the server.</p>
   <p>Personal duty-roster helper. Not an official SASMEC @IIUM app.</p></div>
 </div>
@@ -541,7 +560,14 @@ function periTeam(R,day,me){const cs=R.detail[day]||[];const ps=[...new Set(cs.f
   const g={};cs.filter(c=>isPeriTeam(c.where)).forEach(c=>{const l=colName(c.where);g[l]=g[l]||{where:c.where,label:l,names:[]};c.names.forEach(n=>{if(!g[l].names.includes(n))g[l].names.push(n)})});
   ['Anaes clinic','Periphery'].forEach(l=>{if(!ps.length)return;g[l]=g[l]||{where:l,label:l,names:[]};g[l].names=[...ps,...g[l].names.filter(n=>!ps.includes(n))]});
   return['Anaes clinic','Pain clinic','Periphery'].map(l=>g[l]).filter(x=>x&&x.names.length)}
-function dutyFor(R,me,day,rules){const code=(R.prelim[day]||{})[me]||'';let sh=shiftOf(code,rules);
+// per-day overrides the doctor sets in the app: rules.ovr['YYYY-MM-DD']={t:'leave'} or {t:'swap',with:'XY'} (doing XY's duty that day)
+const ovrOf=(R,day,rules)=>R.month&&day>=1?(rules.ovr||{})[R.month+'-'+pad(day)]:null;
+function callPrev(R,me,day,rules){const o=ovrOf(R,day-1,rules);if(o&&o.t==='leave')return false;return fullCall(R,o&&o.t==='swap'&&o.with?o.with:me,day-1,rules)}
+function dutyFor(R,me,day,rules){const ov=ovrOf(R,day,rules);
+  if(ov&&ov.t==='leave')return{day,code:'',label:'LEAVE',shift:{kind:'off',rest:'Leave'},spots:[],same:[],ovr:ov};
+  if(ov&&ov.t==='swap'&&ov.with&&ov.with!==me){const o2=Object.assign({},rules.ovr);delete o2[R.month+'-'+pad(day)];
+    const d=dutyFor(R,ov.with,day,Object.assign({},rules,{ovr:o2}));d.spots.forEach(s=>{s.with=(s.with||[]).filter(n=>n!==me&&n!==ov.with)});d.as=ov.with;d.ovr=ov;return d}
+  const code=(R.prelim[day]||{})[me]||'';let sh=shiftOf(code,rules);
   const mePas=isPas(R,day,me);const spots=(R.detail[day]||[]).filter(x=>x.names.includes(me)).map(x=>isPcol(x.where)?{pas:mePas,peri:true,where:x.where,notes:x.notes,role:'',with:[...new Set(periTeam(R,day,me).flatMap(g=>g.names))].filter(n=>n!==me)}:({pas:mePas,where:x.where,notes:x.notes,role:(x.roles||{})[me]||'',with:x.names.filter(n=>n!==me)}));
   if(code.toUpperCase()==='P'&&!spots.some(s=>s.peri))spots.unshift({pas:false,peri:true,where:'P',notes:[],role:'',with:[...new Set(periTeam(R,day,me).flatMap(g=>g.names))].filter(n=>n!==me)});
   if(spots.some(s=>s.peri)){const keep=spots.filter(s=>s.peri||!isPeriTeam(s.where));spots.length=0;spots.push(...keep)}
@@ -550,7 +576,7 @@ function dutyFor(R,me,day,rules){const code=(R.prelim[day]||{})[me]||'';let sh=s
     if(spots.some(s=>/call/i.test(s.where)&&/^PAS/i.test(s.role||'')))sh={kind:'oncall',passive:true,in:'14:00',out:'21:00',next:false}}
   else if(spots.some(s=>isPMcol(s.where)||/^PM\b/i.test(s.where.trim()))&&sh.kind!=='off')sh=shiftOf('PM',{pm:'PM',off:''});
   else if(!code&&spots.length)sh={kind:'normal',in:'08:00',out:'08:00'.replace('08','17')};
-  let rest='';if(sh.kind!=='oncall'&&fullCall(R,me,day-1,rules)){rest='Post-call';sh={kind:'off',rest}}
+  let rest='';if(sh.kind!=='oncall'&&callPrev(R,me,day,rules)){rest='Post-call';sh={kind:'off',rest}}
   if(!rest&&sh.kind!=='oncall'&&code.toUpperCase()==='C'){sh={kind:'normal',in:'08:00',out:'17:00',course:true};spots.length=0;spots.push({where:'Course',notes:[],role:'',with:[],solo:true})}
   if(!rest&&R.month&&sh.kind!=='oncall'&&!sh.course){const[y,m]=R.month.split('-').map(Number);const dt=new Date(y,m-1,day);const iso=y+'-'+pad(m)+'-'+pad(day);
     const ph=holidayOf(iso,rules);if(ph)rest='Public holiday · '+ph;else if(dt.getDay()===0||dt.getDay()===6)rest='Weekend';
@@ -672,7 +698,17 @@ let dbDoc=null;
 function local(save){try{if(save)localStorage.setItem('sasmec',JSON.stringify(st));else{const v=localStorage.getItem('sasmec');if(v)Object.assign(st,JSON.parse(v))}}catch(e){}}
 let saving=Promise.resolve();
 function save(){local(true);pushSoon();if(dbDoc){const snap=JSON.stringify(st);saving=saving.then(()=>dbDoc.set({json:snap,at:Date.now()})).catch(()=>{})}}
-const rules=()=>({pm:st.pm,off:st.off,oncall:st.oncall||'',hol:st.hol||'',adj:st.adj||{}});
+const rules=()=>({pm:st.pm,off:st.off,oncall:st.oncall||'',hol:st.hol||'',adj:st.adj||{},ovr:st.ovr||{}});
+// several months are kept: st.roster is the latest month, st.old={ym:roster} holds the others (last month and any later ones)
+const allR=()=>[st.roster,...Object.values(st.old||{})].filter(r=>r&&r.month).sort((a,b)=>a.month<b.month?-1:a.month>b.month?1:0);
+const rosterOf=ym=>allR().find(r=>r.month===ym)||null;
+const ymNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const monLbl=(ym,long)=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-GB',long?{month:'long',year:'numeric'}:{month:'short'})};
+// put a newly loaded roster in, keep up to four months from last month on; returns the copy of the same month it replaced, if any
+function addRoster(P){let list=allR().filter(r=>r.month!==P.month);const prev=rosterOf(P.month);list.push(P);
+  const now=ymNow(),[y,m]=now.split('-').map(Number),cut=new Date(y,m-2,1),cutYm=cut.getFullYear()+'-'+String(cut.getMonth()+1).padStart(2,'0');
+  list=list.filter(r=>r===P||r.month>=cutYm).sort((a,b)=>a.month<b.month?-1:1);while(list.length>4)list.splice(list[0]===P?1:0,1);
+  st.roster=list.pop();st.old={};list.forEach(r=>st.old[r.month]=r);return prev}
 function fill(){$('link').value=st.link||'';$('pmCodes').value=st.pm;$('offCodes').value=st.off;$('ocCodes').value=st.oncall||'';$('hol').value=st.hol||'';setOpen()}
 function setOpen(){const l=(st.link||'').trim();const ok=/^https:\/\//.test(l);$('open').href=ok?l:'#';$('open').style.opacity=ok?1:.5}
 $('link').addEventListener('input',()=>{st.link=$('link').value.trim();setOpen()});
@@ -683,13 +719,14 @@ $('offCodes').addEventListener('change',()=>{st.off=$('offCodes').value;save();r
 $('ocCodes').addEventListener('change',()=>{st.oncall=$('ocCodes').value;save();render()});
 $('hol').addEventListener('change',()=>{st.hol=$('hol').value;save();render()});
 $('me').addEventListener('change',()=>{st.me=$('me').value;save();render()});
-$('month').addEventListener('change',()=>{if(st.roster){st.roster.month=$('month').value;save();render()}});
+$('month').addEventListener('change',()=>{if(st.roster){const v=$('month').value;if(st.old&&st.old[v])delete st.old[v];st.roster.month=v;save();render()}});
 $('pick').onclick=()=>$('file').click();
 $('refresh').onclick=()=>{openCard('setup');$('setup').scrollIntoView({behavior:'smooth',block:'start'});$('refMsg').textContent='Open the roster, download it, then choose the file.'};
 $('file').addEventListener('change',async()=>{const f=$('file').files[0];if(!f)return;$('loadMsg').textContent='Reading…';
   try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const P=Core.parseWorkbook(wb,XLSX);
     P.name=f.name.replace(/\s*\(\d+\)(?=\.\w+$)/,'');P.month=Core.monthFromName(P.name)||(st.roster&&st.roster.month)||'';P.loaded=Date.now();
-    st.roster=P;save();if(mcp&&st.gSynced){$('gMsg').hidden=false;$('gMsg').textContent='New roster loaded — tap Sync to update Google Calendar.'}$('loadMsg').innerHTML='<span class="ok">Loaded '+esc(P.name)+' — '+P.staff.length+' staff.</span>';$('refMsg').textContent='';render();
+    if(!st.roster||!st.roster.month)st.roster=null;const prev=P.month?addRoster(P):(st.roster=P,null);
+    st.changes=prev&&st.me&&P.month?{ym:P.month,at:P.loaded,list:rosterDiff(prev,P)}:null;save();if(mcp&&st.gSynced){$('gMsg').hidden=false;$('gMsg').textContent='New roster loaded — tap Sync to update Google Calendar.'}$('loadMsg').innerHTML='<span class="ok">Loaded '+esc(P.name)+' — '+P.staff.length+' staff.</span>';$('refMsg').textContent='';render();
     if(st.me)$('slip').scrollIntoView({behavior:'smooth',block:'start'});else $('me').focus()}
   catch(e){$('loadMsg').innerHTML='<span class="err">Could not read that file: '+esc(e.message)+'</span>'}
   $('file').value=''});
@@ -700,17 +737,17 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches(
 function viewDate(){return sel||new Date()}
 function step(n){const d=new Date(viewDate());d.setDate(d.getDate()+n);sel=d;render(true)}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('tmw').onclick=()=>{sel=null;render(true)};
-$('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b||!st.roster)return;const[y,m]=st.roster.month.split('-').map(Number);sel=new Date(y,m-1,+b.dataset.d);render(true);$('slip').scrollIntoView({behavior:'smooth',block:'start'})});
+$('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b||!$('days').dataset.ym)return;const[y,m]=$('days').dataset.ym.split('-').map(Number);sel=new Date(y,m-1,+b.dataset.d);render(true);$('slip').scrollIntoView({behavior:'smooth',block:'start'})});
 $('slip').addEventListener('change',e=>{const i=e.target.closest('input[data-adj]');if(!i)return;const iso=i.dataset.iso,w=i.dataset.adj,v=i.value;
   const A=st.adj=st.adj||{};const o=Object.assign({},A[iso]);delete o[w];A[iso]=o;
-  const R=st.roster;const def=R&&st.me?Core.dutyFor(R,st.me,+iso.slice(8),rules()).shift:{};
+  const R=rosterOf(iso.slice(0,7));const def=R&&st.me?Core.dutyFor(R,st.me,+iso.slice(8),Object.assign(rules(),{adj:{}})).shift:{};
   if(/^\d\d:\d\d$/.test(v)&&v!==def[w])o[w]=v;if(!o.in&&!o.out)delete A[iso];save();render()});
 $('slip').addEventListener('click',e=>{const b=e.target.closest('[data-adjreset]');if(!b)return;if(st.adj)delete st.adj[b.dataset.adjreset];save();render()});
 const TITLES=['Consultant','Specialist','Registrar','PG MO','Service MO'];
 const TCLS=t=>t==='PG MO'?'PG':t==='Service MO'?'Service':t;
 const SEED_TXT="";
 const FIX={};const SEED={};SEED_TXT.split(/\n/).forEach(l=>{const svc=/\(NW\)/.test(l);Core.namesFromText(l.replace(/\t+/g,'\t').replace(/^\s+/,'')).forEach(e=>{if(e.title==='MO')e.title=svc?'Service MO':'PG MO';if(!SEED[e.n])SEED[e.n]=e})});
-function who(n){const a=(st.roster&&st.roster.auto||{})[n]||{},u=(st.dir||{})[n]||{},z=SEED[n]||{};const onc=/on-call/.test(a.from||'');
+function who(n){const a=allR().concat(st.roster||[]).reverse().map(r=>(r.auto||{})[n]).find(Boolean)||{},u=(st.dir||{})[n]||{},z=SEED[n]||{};const onc=/on-call/.test(a.from||'');
   let name=u.name||(FIX[n]&&z.name)||a.name||z.name||'';if(name&&!/^(prof|assoc|asst|dato|datuk|dr)\b/i.test(name))name='Dr '+name;
   return{n,name,sub:a.sub||z.sub||'',title:u.title||(onc?a.title:'')||(/^group/.test(a.from||'')&&/Service/.test(a.title||'')?a.title:'')||z.title||a.title||''}}
 const cleanW=w=>String(w||'').replace(/\s*\([^)]*\/[^)]*\)/,'').replace(/\s+·\s+/g,' · ').trim();
@@ -725,7 +762,7 @@ const short=nm=>{const w=nm.replace(/^((assoc\.?|asst\.?)\s*)?(prof\.?\s+)?(dato
 function chips(a,soft){return'<div class="tags">'+a.map(n=>tag(n)).join('')+'</div>'}
 function oldChips(a,soft){return'<div class="chips">'+a.map(n=>'<span class="chip'+(soft?' soft':'')+'"><i>'+esc(n.slice(0,1))+'</i>'+esc(n)+'</span>').join('')+'</div>'}
 function render(scroll){
-  const R=st.roster,me=st.me;
+  const me=st.me;const R=rosterOf(ymOf(viewDate()))||rosterOf(ymNow())||st.roster;
   $('me').innerHTML=R?'<option value="">Choose your name…</option>'+R.staff.map(n=>'<option'+(n===me?' selected':'')+'>'+esc(n)+'</option>').join(''):'<option value="">Load the roster first</option>';
   $('month').value=R&&R.month||'';
   const slip=$('slip');
@@ -738,12 +775,13 @@ function render(scroll){
   const dl=diff===0?'Today':diff===1?'Tomorrow':diff===-1?'Yesterday':tm.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
   $('tmw').innerHTML=sel?'<span>'+esc(dl)+'</span><small>↺ Back to today</small>':'Today';$('tmw').disabled=!sel;$('tmw').style.opacity=1;
   $('tmw').setAttribute('aria-label',sel?'Showing '+dl+'. Go back to today':'Showing today');
-  if(ty!==ry||tmo!==rm){slip.style.removeProperty('--k');slip.innerHTML='<div class="empty"><b>'+esc(label)+'</b>This day is not in the loaded roster ('+esc(R.name||R.month)+'). Load the new month\'s roster below.</div>'}
-  else{const d=Core.dutyFor(R,me,td,rules());const col=KCOL[d.shift.kind]||KCOL.none;slip.style.setProperty('--k',col[0]);slip.style.setProperty('--kt',col[1]);
-    const what=d.shift.course?'Course':d.shift.rest?(/^Public/.test(d.shift.rest)?'Public holiday':d.shift.rest==='Post-call'?'Post-call':'Weekend'):d.code==='AD'&&d.shift.kind==='normal'?'Academic day':d.shift.kind==='oncall'?(()=>{const r=(d.spots.find(x=>/call/i.test(x.where))||{}).role||'';return /^PAS/i.test(r)?'Passive call':/^ACT/i.test(r)?'Active call':'On-call'})():d.shift.kind==='off'?'Off / leave':d.shift.kind==='pm'?'PM shift':(d.code||d.shift.kind==='normal')?'Normal shift':'Not on the roster';
+  if(ty!==ry||tmo!==rm){slip.style.removeProperty('--k');slip.innerHTML='<div class="empty"><b>'+esc(label)+'</b>This day is not in the loaded roster'+(allR().length>1?'s ('+allR().map(r=>monLbl(r.month,1)).join(', ')+')':' ('+esc(R.name||R.month)+')')+'. Load that month\'s roster under “Update the roster”.</div>'}
+  else{const d=Core.dutyFor(R,me,td,rules());const mx=d.as||me;const iso0=ty+'-'+pad2(tmo)+'-'+pad2(td);const col=KCOL[d.shift.kind]||KCOL.none;slip.style.setProperty('--k',col[0]);slip.style.setProperty('--kt',col[1]);
+    const what=d.shift.course?'Course':d.shift.rest?(d.shift.rest==='Leave'?'On leave':/^Public/.test(d.shift.rest)?'Public holiday':d.shift.rest==='Post-call'?'Post-call':'Weekend'):d.code==='AD'&&d.shift.kind==='normal'?'Academic day':d.shift.kind==='oncall'?(()=>{const r=(d.spots.find(x=>/call/i.test(x.where))||{}).role||'';return /^PAS/i.test(r)?'Passive call':/^ACT/i.test(r)?'Active call':'On-call'})():d.shift.kind==='off'?'Off / leave':d.shift.kind==='pm'?'PM shift':(d.code||d.shift.kind==='normal')?'Normal shift':'Not on the roster';
     const lab=rel?'<b>'+esc(rel.replace(' · ',''))+'</b> · '+esc(label.slice(rel.length)):esc(label);
     let h='<div class="top"><div class="code" style="font-size:'+((d.label||'—').length>3?'26px':'38px')+'">'+esc(d.label||'—')+'</div><div><div class="date">'+lab+'</div><div class="what">'+what+'</div>'+
       (d.shift.rest&&/^Public/.test(d.shift.rest)?'<div class="place">'+esc(d.shift.rest.replace('Public holiday · ',''))+'</div>':'')+(d.shift.rest?'':d.spots.map(s=>'<div class="place">'+esc(whereTxt(s))+'</div>').join(''))+'</div></div>';
+    if(d.ovr)h+='<div class="ovr"><span>'+(d.ovr.t==='leave'?'You marked this day as leave.':'Swapped: you do '+esc(who(d.as).name||d.as)+'\'s duty this day.')+'</span><button type="button" class="btn" data-ovrreset="'+iso0+'">Undo</button></div>';
     if(d.shift.in){const iso=ty+'-'+pad2(tmo)+'-'+pad2(td),o=(st.adj||{})[iso]||{};
       const cell=(w,lab,t)=>'<label class="'+(o[w]?'chg':'')+'"><span>'+lab+' <i aria-hidden="true">✎</i></span><b>'+t+'</b><input type="time" data-adj="'+w+'" data-iso="'+iso+'" value="'+t+'" aria-label="Change '+lab.split(' · ')[0].toLowerCase()+' time for this day"></label>';
       h+='<div class="times">'+cell('in','Sign in',d.shift.in)+cell('out','Sign out'+(d.shift.next?' · next day':''),d.shift.out)+'</div>';
@@ -751,7 +789,7 @@ function render(scroll){
     const person=(n,role,cur)=>{const p=who(n);const jobs=Core.jobsOf(R,td,n);const pas=jobs.some(isPasJob);const other=jobs.filter(j=>j.where!==cur&&!isPasJob(j)&&!(pas&&Core.isPMcol(j.where)));
       const line=n===me?'':(pas?'<span class="role" style="margin-left:0">Passive call</span>':'')+(other.length?(pas?' · ':'')+'Also: '+other.map(jobTxt).join(' · '):'');
       return'<div class="person tt '+esc(p.title)+'"><div class="av">'+esc(n)+'</div><div><div class="nm">'+esc(p.name||n)+(p.title?'<small>'+esc(p.title+(p.sub?' · '+p.sub:''))+'</small>':'')+'</div>'+(line?'<div class="jb">'+line+'</div>':'')+'</div></div>'};
-    if(d.spots.length&&!d.shift.rest&&!d.spots.every(x=>x.solo))h+='<div class="jobs"><h3>Your job'+(d.spots.length>1?'s':'')+' · tap to see the team</h3>'+d.spots.map((s,x)=>{const cell=(R.detail[td]||[]).find(c=>c.where===s.where&&c.names.includes(me))||{names:[],roles:{}};const groups=s.peri?Core.periTeam(R,td,me):null;const others=s.peri?s.with:s.solo?[]:cell.names.filter(n=>n!==me);
+    if(d.spots.length&&!d.shift.rest&&!d.spots.every(x=>x.solo))h+='<div class="jobs"><h3>Your job'+(d.spots.length>1?'s':'')+' · tap to see the team</h3>'+d.spots.map((s,x)=>{const cell=(R.detail[td]||[]).find(c=>c.where===s.where&&c.names.includes(mx))||{names:[],roles:{}};const groups=s.peri?Core.periTeam(R,td,mx).map(g=>Object.assign({},g,{names:g.names.filter(n=>n!==mx||mx===me)})):null;const others=s.peri?s.with:s.solo?[]:cell.names.filter(n=>n!==me&&n!==mx);
       const jk=td+'|'+s.where;return'<details class="job"'+((s.peri?!closedJobs.has(jk):openJobs.has(jk))?' open':'')+' data-k="'+esc(td+'|'+s.where)+'"><summary><div class="ic">'+esc((whereTxt(s).match(/[A-Z0-9]/g)||['•']).slice(0,3).join(''))+'</div><div class="jt"><b>'+jobTxt(s)+'</b><span class="stack">'+others.slice(0,6).map(n=>'<i class="tt '+esc(who(n).title)+'">'+esc(n)+'</i>').join('')+(others.length>6?'<em>+'+(others.length-6)+'</em>':'')+'<em>'+(others.length?others.length+' doctor'+(others.length>1?'s':''):s.solo?'Working alone':'Just you')+'</em></span></div><span class="chev" aria-hidden="true">›</span></summary>'+
         (others.length?'<div class="crew">'+(groups?groups.map(g=>'<h4 class="grp">'+esc(g.label)+'</h4>'+g.names.map(n=>person(n,'',g.where)).join('')).join(''):others.map(n=>person(n,(cell.roles||{})[n],s.where)).join(''))+'</div>':'<div class="crew"><p class="hint">'+(s.solo?'You work alone today.':'No other doctors listed for this job.')+'</p></div>')+'</details>'}).join('')+'</div>';
     if(!d.shift.in&&(!d.spots.length||d.shift.rest))h+='<div class="team"><h3>'+(d.shift.rest==='Post-call'?'Post-call — rest after your on-call.':d.shift.kind==='off'?'Off day — enjoy your rest.':'Nothing listed for you this day.')+'</h3></div>';
@@ -759,10 +797,11 @@ function render(scroll){
     if(d.shift.passive){const ots=(R.detail[td]||[]).filter(c=>/elective/i.test(c.where)&&!Core.isPMcol(c.where));
       h+='<div class="jobs"><h3>From 14:00 you cover Elective OT</h3><details class="job"'+(openJobs.has(td+'|otcover')?' open':'')+' data-k="'+esc(td+'|otcover')+'"><summary><div class="ic" style="background:var(--gold);color:#241a00">OT</div><div class="jt"><b>Elective OT cover · from 14:00</b><span class="stack"><em>'+(ots.length?ots.length+' OT list'+(ots.length>1?'s':'')+' today':'No elective OT listed')+'</em></span></div><span class="chev" aria-hidden="true">›</span></summary>'+
         '<div class="crew">'+(ots.length?ots.map(c=>'<div class="brow"><h4>'+esc(cleanW(c.where))+(c.notes.length?' <span>— '+esc(c.notes.join(' '))+'</span>':'')+'</h4><div class="tags">'+c.names.map(n=>tag(n,(c.roles||{})[n])).join('')+'</div></div>').join(''):'<p class="hint">No elective OT lists on the roster this day.</p>')+'</div></details></div>'}
-    {const peri=d.spots.some(x=>x.peri);const oj=(R.detail[td]||[]).filter(c=>c.names.length&&!c.names.includes(me)&&!(peri&&/^(Anaes clinic|Pain clinic|Periphery)$/.test(Core.colName(c.where))));
+    {const peri=d.spots.some(x=>x.peri);const oj=(R.detail[td]||[]).filter(c=>c.names.length&&!c.names.includes(mx)&&!(peri&&/^(Anaes clinic|Pain clinic|Periphery)$/.test(Core.colName(c.where))));
       if(oj.length){const nd=new Set(oj.flatMap(c=>c.names)).size,ok=td+'|others';
         h+='<div class="jobs"><h3>Rest of the department</h3><details class="job others"'+(openJobs.has(ok)?' open':'')+' data-k="'+esc(ok)+'"><summary><div class="ic" style="background:var(--tqd);color:#fff">ALL</div><div class="jt"><b>Other jobs '+(diff===0?'today':'this day')+'</b><span class="stack"><em style="margin-left:0">'+oj.length+' job'+(oj.length>1?'s':'')+' · '+nd+' doctor'+(nd>1?'s':'')+'</em></span></div><span class="chev" aria-hidden="true">›</span></summary>'+
           '<div class="crew">'+oj.map(c=>'<div class="brow"><h4>'+jobTxt({where:c.where,pas:false,notes:c.notes||[]})+'</h4><div class="tags">'+c.names.map(n=>tag(n,(c.roles||{})[n])).join('')+'</div></div>').join('')+'</div></details></div>'}}
+    h+=dayTools(iso0,d);
     h+=myRemHtml(new Date(ty,tmo-1,td))+impHtml(new Date(ty,tmo-1,td))+calHtml(new Date(ty,tmo-1,td));
     slip.innerHTML=h;
 }
@@ -770,7 +809,10 @@ function render(scroll){
   for(let i=1;i<=dim;i++){if(!R.prelim[i])continue;const du=Core.dutyFor(R,me,i,rules());const c=du.label||'·';const kc=(KCOL[du.shift.kind]||KCOL.none)[0];const wd=new Date(ry,rm-1,i).toLocaleDateString('en-GB',{weekday:'short'});
     const[ny,nm,nd]=ymd(new Date());
     dh+='<button type="button" class="day'+(ny===ry&&nm===rm&&nd===i?' tm':'')+(ty===ry&&tmo===rm&&td===i?' sel':'')+'" style="--k:'+kc+'" id="d'+i+'" data-d="'+i+'" aria-pressed="'+(ty===ry&&tmo===rm&&td===i)+'"><small>'+wd+' '+i+'</small><b>'+esc(c)+'</b><i></i></button>'}
-  $('days').innerHTML=dh;$('monthTitle').textContent=new Date(ry,rm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' — '+me;
+  $('days').innerHTML=dh;$('days').dataset.ym=R.month;
+  {const L=allR();$('mtabs').hidden=L.length<2;$('mtabs').innerHTML=L.map(r=>'<button type="button" class="btn'+(r.month===R.month?' on':'')+'" data-ym="'+r.month+'" aria-pressed="'+(r.month===R.month)+'">'+esc(monLbl(r.month))+'</button>').join('')}
+  chgRender();
+  $('monthTitle').textContent=new Date(ry,rm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' — '+me;
   $('monthCard').hidden=$('remCard').hidden=$('pushCard').hidden=false;$('docCard').hidden=false;renderDir();renderExp();renderImp();
   const t=$('d'+td);if(t&&ty===ry&&tmo===rm){const box=$('days');const x=t.offsetLeft-box.offsetLeft-80;if(x<box.scrollLeft||x>box.scrollLeft+box.clientWidth-150)box.scrollLeft=Math.max(0,x)}
   {const t=(R.name||R.month)+' · loaded '+new Date(R.loaded).toLocaleDateString('en-GB',{day:'numeric',month:'short'});$('sub').title='Roster: '+t;$('sub').innerHTML='<span class="lg">Roster: </span>'+esc(t)}
@@ -787,6 +829,77 @@ $('dirList').addEventListener('change',e=>{const el=e.target;const n=el.dataset.
 $('bulkApply').onclick=()=>{let k=0;st.dir=st.dir||{};$('bulk').value.split(/\n/).forEach(l=>{const p=l.split(/\s*[,\t;|]\s*/);const n=(p[0]||'').trim().toUpperCase();if(!/^[A-Z]{2}$/.test(n))return;
   const t=(p[2]||'').toLowerCase();const title=/cons|prof/.test(t)?'Consultant':/spec/.test(t)?'Specialist':/reg/.test(t)?'Registrar':/serv/.test(t)?'Service MO':/pg|post|mo|medical|train/.test(t)?'PG MO':'';
   st.dir[n]=Object.assign({},st.dir[n],p[1]?{name:p[1].trim()}:{},title?{title}:{});k++});save();render();$('bulkMsg').textContent=k+' doctors updated.'};
+// what changed for me between two copies of the same month's roster (from today on, or the whole month if it is still to come)
+const brief=du=>{const sh=du.shift;if(!du.code&&!du.spots.length&&!sh.rest&&sh.kind!=='off')return'Not on the roster';
+  const k=sh.rest?sh.rest.replace(/ · .*/,''):sh.kind==='oncall'?(sh.passive?'Passive call':'On-call'):sh.kind==='off'?'Off / leave':sh.kind==='pm'?'PM shift':'Normal shift';
+  const jobs=sh.rest?'':[...new Set(du.spots.map(whereTxt))].join(', ');return[k+(sh.in?' '+sh.in+'–'+sh.out:''),jobs].filter(Boolean).join(' · ')};
+function rosterDiff(A,B){const me=st.me,rr=Object.assign(rules(),{adj:{},ovr:{}}),[y,m]=B.month.split('-').map(Number);const out=[];
+  const from=B.month===ymNow()?new Date().getDate():B.month<ymNow()?99:1;
+  const dim=new Date(y,m,0).getDate();for(let i=from;i<=dim;i++){if(!A.prelim[i]&&!B.prelim[i])continue;
+    const a=A.prelim[i]?brief(Core.dutyFor(A,me,i,rr)):'Not on the roster',b=B.prelim[i]?brief(Core.dutyFor(B,me,i,rr)):'Not on the roster';if(a!==b)out.push({d:i,a,b})}
+  return out}
+function chgRender(){const c=st.changes,box=$('chgCard');if(!c||!rosterOf(c.ym)){box.hidden=true;return}box.hidden=false;const[y,m]=c.ym.split('-').map(Number);
+  const dn=i=>new Date(y,m-1,i).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  box.innerHTML='<h2>'+(c.list.length?'Roster updated: '+c.list.length+' change'+(c.list.length>1?'s':'')+' for you':'Roster updated: your days are the same')+'</h2>'+
+    '<p class="hint">'+esc(monLbl(c.ym,1))+(c.ym===ymNow()?', from today on':'')+'. '+(c.list.length?'Tap a day to open it.':'Nothing changed for you in the new copy.')+'</p>'+
+    (c.list.length?'<ul>'+c.list.slice(0,31).map(x=>'<li><a href="#" data-chgday="'+x.d+'" style="color:inherit;text-decoration:none;display:block"><b>'+esc(dn(x.d))+'</b><s>'+esc(x.a)+'</s> → <span class="to">'+esc(x.b)+'</span></a></li>').join('')+'</ul>':'')+
+    '<div class="row"><button class="btn" data-chgok="1">Got it</button></div>'}
+$('chgCard').addEventListener('click',e=>{const a=e.target.closest('[data-chgday]');if(a){e.preventDefault();const[y,m]=st.changes.ym.split('-').map(Number);sel=new Date(y,m-1,+a.dataset.chgday);render(true);$('slip').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(e.target.closest('[data-chgok]')){st.changes=null;save();render()}});
+$('mtabs').addEventListener('click',e=>{const b=e.target.closest('[data-ym]');if(!b)return;const[y,m]=b.dataset.ym.split('-').map(Number);sel=b.dataset.ym===ymNow()?null:new Date(y,m-1,1);render(true)});
+
+// day tools: share the day or week, and mark a swap or leave for the day
+let ovrOpen=null;
+function dayTools(iso,d){const R=rosterOf(iso.slice(0,7));let h='<div class="dtools"><button type="button" class="btn" data-share="day">Share day</button><button type="button" class="btn" data-share="week">Share week</button><button type="button" class="btn" data-ovropen="'+iso+'"'+(ovrOpen===iso?' aria-expanded="true"':'')+'>Swap / leave</button></div>';
+  if(ovrOpen!==iso||!R)return h;const o=d.ovr||{},day=+iso.slice(8),rr=Object.assign(rules(),{adj:{},ovr:{}});
+  const opts=R.staff.filter(n=>n!==st.me).map(n=>{const p=who(n),du=Core.dutyFor(R,n,day,rr);return{n,t:(p.name?short(p.name)+' ('+n+')':n)+' · '+(du.label||'—')+(du.shift.rest?'':du.shift.in?' '+du.shift.in+'–'+du.shift.out:'')}}).sort((a,b)=>a.t.localeCompare(b.t));
+  return h+'<div class="ovrForm"><label><input type="radio" name="ovrT" value=""'+(!o.t?' checked':'')+'> As on the roster</label><label><input type="radio" name="ovrT" value="leave"'+(o.t==='leave'?' checked':'')+'> I am on leave</label>'+
+    '<label><input type="radio" name="ovrT" value="swap"'+(o.t==='swap'?' checked':'')+'> I swapped. I do the duty of:</label><select id="ovrWith" aria-label="Doctor whose duty you do"><option value="">Choose a doctor…</option>'+opts.map(x=>'<option value="'+esc(x.n)+'"'+(x.n===o.with?' selected':'')+'>'+esc(x.t)+'</option>').join('')+'</select>'+
+    '<p class="hint" style="margin:0 0 10px">Your day, reminders, notifications and calendar file follow this until a new roster shows it.</p><div class="row"><button type="button" class="btn pri" data-ovrsave="'+iso+'">Save</button><button type="button" class="btn" data-ovrcancel="1">Cancel</button></div><p class="hint err" id="ovrMsg"></p></div>'}
+function shareLine(date){const R=rosterOf(ymOf(date)),ds=date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  if(!R||!st.me||!R.prelim[date.getDate()])return ds+': not on the roster';const td=date.getDate(),d=Core.dutyFor(R,st.me,td,rules()),mx=d.as||st.me,team=[];
+  if(!d.shift.rest)d.spots.forEach(s=>{const c=(R.detail[td]||[]).find(c=>c.where===s.where&&c.names.includes(mx));(s.peri||s.solo?s.with||[]:c?c.names:[]).forEach(n=>{if(n!==st.me&&n!==mx&&!team.includes(n))team.push(n)})});
+  return ds+': '+brief(d)+(d.shift.next?' (next day)':'')+(team.length?' · with '+team.map(n=>{const p=who(n);return p.name?short(p.name):n}).join(', '):'')}
+async function shareTxt(text,btn){try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);const t=btn.textContent;btn.textContent='Copied';setTimeout(()=>{btn.textContent=t},1800)}catch(e){btn.textContent='Could not share'}}
+$('slip').addEventListener('click',e=>{const t=e.target;let b;
+  if(b=t.closest('[data-share]')){const v=viewDate();const base=new Date(v.getFullYear(),v.getMonth(),v.getDate());
+    const text=b.dataset.share==='day'?shareLine(base):'My duties ('+(who(st.me).name||st.me)+')\n'+[0,1,2,3,4,5,6].map(i=>shareLine(new Date(base.getFullYear(),base.getMonth(),base.getDate()+i))).join('\n');
+    shareTxt(text,b);return}
+  if(b=t.closest('[data-ovropen]')){ovrOpen=b.dataset.ovropen;render();const f=document.querySelector('.ovrForm');if(f)f.scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  if(t.closest('[data-ovrcancel]')){ovrOpen=null;render();return}
+  if(b=t.closest('[data-ovrreset]')){if(st.ovr)delete st.ovr[b.dataset.ovrreset];save();render();return}
+  if(b=t.closest('[data-ovrsave]')){const iso=b.dataset.ovrsave,v=(document.querySelector('input[name=ovrT]:checked')||{}).value||'',w=$('ovrWith').value;
+    if(v==='swap'&&!w){$('ovrMsg').textContent='Choose the doctor whose duty you do.';return}
+    st.ovr=st.ovr||{};if(!v)delete st.ovr[iso];else st.ovr[iso]=v==='leave'?{t:'leave'}:{t:'swap',with:w};ovrOpen=null;save();render()}});
+$('slip').addEventListener('change',e=>{if(e.target.id==='ovrWith'&&e.target.value){const r=document.querySelector('input[name=ovrT][value=swap]');if(r)r.checked=true}});
+// swipe left or right on the day card to move a day
+{let sx=null,sy=0;const slip=$('slip');
+  slip.addEventListener('touchstart',e=>{const t=e.touches[0];sx=e.touches.length===1&&!e.target.closest('input,select,textarea,.ovrForm,.times')?t.clientX:null;sy=t.clientY},{passive:true});
+  slip.addEventListener('touchend',e=>{if(sx===null||$('nav').hidden)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
+    if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*2)return;const n=dx<0?1:-1;step(n);slip.classList.remove('swL','swR');void slip.offsetWidth;slip.classList.add(n>0?'swL':'swR')},{passive:true})}
+
+// backup: one file with everything kept on this phone; restore replaces it
+const BAKAPP='My Job SASMEC';
+$('bakSave').onclick=async()=>{const m=$('bakMsg');let photo=null;try{photo=localStorage.getItem('sasmec.photo')}catch(e){}
+  const now=new Date(),name='My Job SASMEC backup '+now.getFullYear()+'-'+pad2(now.getMonth()+1)+'-'+pad2(now.getDate())+'.json';
+  const data=JSON.stringify({app:BAKAPP,v:1,at:now.toISOString(),st,photo});
+  try{const file=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});m.innerHTML='<span class="ok">Backup ready.</span> If you chose <b>Save to Files</b>, it is in the Files app.';return}}
+  catch(e){if(e&&e.name==='AbortError'){m.textContent='Not saved.';return}}
+  try{if(dl){await dl.save({filename:name,data})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+    m.innerHTML='<span class="ok">Saved '+esc(name)+'.</span>'}catch(e){m.innerHTML='<span class="err">Could not save the backup.</span>'}};
+let bakData=null;
+$('bakPick').onclick=()=>$('bakFile').click();
+$('bakFile').addEventListener('change',async()=>{const f=$('bakFile').files[0];$('bakFile').value='';if(!f)return;const m=$('bakMsg'),ask=$('bakAsk');ask.hidden=true;bakData=null;
+  try{const j=JSON.parse(await f.text());if(!j||j.app!==BAKAPP||!j.st||typeof j.st!=='object')throw 0;bakData=j;
+    const ms=[j.st.roster,...Object.values(j.st.old||{})].filter(r=>r&&r.month).map(r=>r.month).sort().map(m=>monLbl(m,1));
+    ask.innerHTML='<b>Backup from '+esc(new Date(j.at).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))+'</b><br>'+(ms.length?'Rosters: '+esc(ms.join(', '))+'. ':'')+((j.st.rem||[]).length?(j.st.rem.length+' reminder'+(j.st.rem.length>1?'s':'')+'. '):'')+'This replaces what the app has on this phone now.'+
+      '<div class="row"><button class="btn pri" id="bakGo">Restore</button><button class="btn" id="bakNo">Cancel</button></div>';ask.hidden=false;m.textContent=''}
+  catch(e){m.innerHTML='<span class="err">That file is not a My Job SASMEC backup.</span>'}});
+$('bakAsk').addEventListener('click',e=>{if(e.target.id==='bakNo'){$('bakAsk').hidden=true;bakData=null;return}
+  if(e.target.id!=='bakGo'||!bakData)return;const keepPush=st.push;st=Object.assign({dir:{},link:'',me:'',pm:'PM',off:'AL, X',roster:null},bakData.st);st.push=keepPush;
+  try{if(bakData.photo)localStorage.setItem('sasmec.photo',bakData.photo);localStorage.removeItem('sasmec.pushSig')}catch(e){}
+  save();$('bakMsg').innerHTML='<span class="ok">Restored.</span> Reloading…';setTimeout(()=>location.reload(),600)});
 function todayIso(){const[y,m,d]=ymd(new Date());return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')+'T00:00:00'}
 let dl=null,mcp=null;const GC='Google Calendar';const cal={};let calErr='';
 const pad2=n=>String(n).padStart(2,'0');
@@ -852,13 +965,12 @@ $('gcRemove').onclick=async()=>{if(syncing)return;const b=$('gcRemove');b.disabl
     st.gSynced=0;save();gcUI();m.innerHTML='<span class="ok">Removed '+old.length+' SASMEC events from today onward.</span> Past days were left as they were.'}
   catch(e){m.innerHTML='<span class="err">'+esc(gErr(e))+'</span>'}b.disabled=false};
 const expOpt=()=>Object.assign({n:1,i:1,o:1,a:0},st.exp);
-function expEvents(){const R=st.roster,x=expOpt();const ev=Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>x[e.key[0]]);
-  if(x.a)ev.push(...Core.dutyDays(R,st.me,R.month,rules(),todayIso().slice(0,10)));ev.push(...myRemCal());return ev.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0)}
+function expEvents(){const x=expOpt();const ev=allR().flatMap(R=>Core.events(R,st.me,R.month,rules(),todayIso())).filter(e=>x[e.key[0]]);
+  if(x.a)allR().forEach(R=>ev.push(...Core.dutyDays(R,st.me,R.month,rules(),todayIso().slice(0,10))));ev.push(...myRemCal());return ev.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0)}
 function renderExp(){const x=expOpt();document.querySelectorAll('.expOpts input[data-x]').forEach(i=>i.checked=!!x[i.dataset.x]);adjNote()}
 // days with a changed sign in/out time, from today on: the reminders follow these times
-function adjNote(){const R=st.roster,n=$('adjNote');const today=todayIso().slice(0,10);let L=[];
-  if(R&&st.me&&R.month){const[y,m]=R.month.split('-').map(Number);
-    L=Object.keys(st.adj||{}).filter(k=>k.slice(0,7)===R.month&&k>=today).sort().map(k=>{const sh=Core.dutyFor(R,st.me,+k.slice(8),rules()).shift;if(!sh.adj)return'';
+function adjNote(){const n=$('adjNote');const today=todayIso().slice(0,10);let L=[];
+  if(st.me){L=Object.keys(st.adj||{}).filter(k=>k>=today&&rosterOf(k.slice(0,7))).sort().map(k=>{const R=rosterOf(k.slice(0,7)),[y,m]=R.month.split('-').map(Number);const sh=Core.dutyFor(R,st.me,+k.slice(8),rules()).shift;if(!sh.adj)return'';
       return new Date(y,m-1,+k.slice(8)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+': sign in '+sh.in+', sign out '+sh.out+(sh.next?' next day':'')}).filter(Boolean)}
   n.hidden=!L.length;n.innerHTML=L.length?'<b>Your changed times are used</b><br>'+L.map(esc).join('<br>'):''}
 document.querySelectorAll('.expOpts').forEach(b=>b.addEventListener('change',e=>{const i=e.target;if(!i.dataset.x)return;st.exp=Object.assign(expOpt(),{[i.dataset.x]:i.checked?1:0});save()}));
@@ -871,8 +983,8 @@ const PUSH={url:null,key:null,next:null,timer:0};
 async function pushPrep(){try{if(!PUSH.url){const r=await fetch('push-config.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.url)PUSH.url=String(j.url).replace(/\/$/,'')}}
     if(PUSH.url&&!PUSH.key){PUSH.key=localStorage.getItem('sasmec.vapid')||null;if(!PUSH.key){const r=await fetch(PUSH.url+'/vapid');const j=await r.json();if(j.key){PUSH.key=j.key;localStorage.setItem('sasmec.vapid',j.key)}}}}catch(e){}
   return!!(PUSH.url&&PUSH.key)}
-function pushEvents(){const R=st.roster,x=expOpt(),now=Date.now();
-  const duty=R&&st.me&&R.month?Core.events(R,st.me,R.month,rules(),todayIso()).filter(e=>!e.allDay&&x[e.key[0]]).map(e=>({t:Date.parse(e.start+'+08:00'),title:e.subject.replace(/^SASMEC · /,''),body:e.body,sign:/^[io]/.test(e.key)?1:0,url:/^[io]/.test(e.key)?signUrl():undefined})):[];
+function pushEvents(){const x=expOpt(),now=Date.now();
+  const duty=st.me?allR().flatMap(R=>Core.events(R,st.me,R.month,rules(),todayIso())).filter(e=>!e.allDay&&x[e.key[0]]).map(e=>({t:Date.parse(e.start+'+08:00'),title:e.subject.replace(/^SASMEC · /,''),body:e.body,sign:/^[io]/.test(e.key)?1:0,url:/^[io]/.test(e.key)?signUrl():undefined})):[];
   return duty.concat(myRems().map(r=>({t:remAt(r)-r.before*60000,title:r.title,body:remWhen(r)+(r.before?' · in '+BEFORE[r.before]:'')}))).filter(e=>e.t>now).sort((a,b)=>a.t-b.t)}
 const b64key=k=>{const s=atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))};
 async function pushSub(){const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
@@ -940,7 +1052,7 @@ avaShow();
 // cards that start folded: tap the title to open or close
 function setFold(c,closed){c.classList.toggle('closed',closed);c.querySelector('h2').setAttribute('aria-expanded',String(!closed))}
 function openCard(id){setFold($(id),false)}
-function foldInit(){['pushCard','remCard','setup','docCard'].forEach(id=>{const c=$(id),h=c&&c.querySelector('h2');if(!h)return;c.classList.add('fold');
+function foldInit(){['pushCard','remCard','setup','docCard','bakCard'].forEach(id=>{const c=$(id),h=c&&c.querySelector('h2');if(!h)return;c.classList.add('fold');
   h.setAttribute('role','button');h.tabIndex=0;h.insertAdjacentHTML('beforeend','<span class="chev" aria-hidden="true"></span>');
   setFold(c,!(id==='setup'&&(!st.roster||!st.me)));
   h.addEventListener('click',()=>setFold(c,!c.classList.contains('closed')));h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}})})}
@@ -962,7 +1074,7 @@ $('pushTest').onclick=async()=>{const b=$('pushTest');b.disabled=true;$('pushMsg
     pushUI(j.ok?'<span class="ok">Test sign-in reminder set for '+esc(when(j.at).slice(-5))+'.</span> It comes the same way as your real reminders, within about a minute. You can close the app.':'<span class="err">The test didn’t go through. Turn notifications off and on again.</span>')}
   catch(e){pushUI('<span class="err">Could not send a test. Check your internet connection.</span>')}
   b.disabled=false};
-$('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!x.o&&!x.a&&!myRemCal().length){$('calMsg').innerHTML='<span class="err">Tick at least one reminder under Notifications, or the all-day option above.</span>';return}
+$('dlIcs').onclick=async()=>{const R={month:allR().map(r=>r.month).filter(m=>m>=ymNow()).join(' ')||(st.roster||{}).month};const x=expOpt();if(!x.n&&!x.i&&!x.o&&!x.a&&!myRemCal().length){$('calMsg').innerHTML='<span class="err">Tick at least one reminder under Notifications, or the all-day option above.</span>';return}
   const ev=expEvents();
   if(!ev.length){$('calMsg').textContent='No days left in this roster to add.';return}
   if(!dl){const data=Core.ics(ev,st.me);const a=document.createElement('a');const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -975,7 +1087,7 @@ $('dlIcs').onclick=async()=>{const R=st.roster;const x=expOpt();if(!x.n&&!x.i&&!
 
 // removal file: the same event ids as every export from this roster, marked cancelled (Outlook removes them)
 $('dlCancel').onclick=async()=>{const R=st.roster;const m=$('cancelMsg');if(!R||!st.me||!R.month){m.textContent='Load the roster first.';return}
-  const ev=Core.events(R,st.me,R.month,rules()).concat(Core.dutyDays(R,st.me,R.month,rules()),myRems().map(r=>({key:'m'+r.id,start:r.at+':00',end:myIso(remAt(r)+15*60000)+':00',subject:'SASMEC · '+r.title,body:''})));
+  const ev=allR().flatMap(R=>Core.events(R,st.me,R.month,rules()).concat(Core.dutyDays(R,st.me,R.month,rules()))).concat(myRems().map(r=>({key:'m'+r.id,start:r.at+':00',end:myIso(remAt(r)+15*60000)+':00',subject:'SASMEC · '+r.title,body:''})));
   const data=Core.ics(ev,st.me,true),name='SASMEC remove '+st.me+' '+R.month+'.ics';
   try{if(dl)await dl.save({filename:name,data});else{const a=document.createElement('a');const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
       a.href=ios?'data:text/calendar;charset=utf-8,'+encodeURIComponent(data):URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
@@ -1009,14 +1121,14 @@ const fixAD=()=>{if(!st.adFixed){st.off=String(st.off||'').split(/\s*,\s*/).filt
 let desk=null;
 function iconPng(){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,0,0,256,256);try{res(c.toDataURL('image/png'))}catch(e){res(null)}};im.onerror=()=>res(null);im.src='icon-512.png'})}
 function trayIcon(){const c=document.createElement('canvas');c.width=c.height=36;const g=c.getContext('2d');g.strokeStyle='#000';g.lineWidth=3;g.translate(18,18);for(const r of[0,Math.PI/4]){g.save();g.rotate(r);g.strokeRect(-10,-10,20,20);g.restore()}g.beginPath();g.arc(0,0,4,0,7);g.fillStyle='#000';g.fill();return c.toDataURL('image/png')}
-function dayTxt(off){const R=st.roster;if(!R||!st.me||!R.month)return'';const d=new Date();d.setDate(d.getDate()+off);const[y,m]=R.month.split('-').map(Number);if(d.getFullYear()!==y||d.getMonth()+1!==m)return'';return Core.summary(Core.dutyFor(R,st.me,d.getDate(),rules()))}
-async function macTray(){if(!desk||!desk.tray)return;try{if(await desk.permissions.state('menu-bar')!=='granted')return;const R=st.roster;let title='My Job';
+function dayTxt(off){const d=new Date();d.setDate(d.getDate()+off);const R=rosterOf(ymOf(d));if(!R||!st.me||!R.month)return'';const[y,m]=R.month.split('-').map(Number);if(d.getFullYear()!==y||d.getMonth()+1!==m)return'';return Core.summary(Core.dutyFor(R,st.me,d.getDate(),rules()))}
+async function macTray(){if(!desk||!desk.tray)return;try{if(await desk.permissions.state('menu-bar')!=='granted')return;const R=rosterOf(ymNow());let title='My Job';
     if(R&&st.me&&R.month){const d=new Date();const[y,m]=R.month.split('-').map(Number);if(d.getFullYear()===y&&d.getMonth()+1===m){const du=Core.dutyFor(R,st.me,d.getDate(),rules());title=(du.label||'—')+(du.shift.in?' '+du.shift.in:'')}}
     await desk.tray.set({icon:trayIcon(),title,toolTip:'Today: '+(dayTxt(0)||'—'),menu:[{label:'Today: '+(dayTxt(0)||'—').slice(0,90),enabled:false},{label:'Tomorrow: '+(dayTxt(1)||'—').slice(0,90),enabled:false},{type:'separator'},{label:'Open My Job SASMEC',click:()=>desk.window.show()}]});
     if(R&&st.me)desk.app.dock.setBadge('').catch(()=>{})}catch(e){}}
 function fired(k){try{const f=JSON.parse(localStorage.getItem('sasmec.fired')||'{}');if(f[k])return true;f[k]=1;const keep={};Object.keys(f).slice(-200).forEach(x=>keep[x]=1);localStorage.setItem('sasmec.fired',JSON.stringify(keep))}catch(e){}return false}
 async function macTick(){if(!desk||!desk.notification||!st.roster||!st.me)return;try{if(await desk.permissions.state('notifications')!=='granted')return}catch(e){return}
-  const now=new Date();const ev=Core.events(st.roster,st.me,st.roster.month,rules());
+  const now=new Date();const ev=allR().flatMap(R=>Core.events(R,st.me,R.month,rules()));
   for(const e of ev){const t=new Date(e.start);const diff=now-t;if(diff>=0&&diff<5*60000&&!fired(e.start+e.subject)){desk.notification.show({body:(e.subject.replace(/^SASMEC · /,'')+' — '+e.body).slice(0,300)}).catch(()=>{})}}}
 async function macInit(){try{desk=window.claude?await window.claude.use('desktop'):null}catch(e){desk=null}
   const card=$('macCard'),btn=$('macBtn');if(!desk){card.hidden=true;return}
@@ -1034,7 +1146,7 @@ async function macInit(){try{desk=window.claude?await window.claude.use('desktop
   if(need.length){$('macPerm').hidden=false;$('macPerm').onclick=async()=>{try{await desk.permissions.request(need)}catch(e){}$('macPerm').hidden=true;macTray();macTick()}}
   else if(denied.length){$('macPerm').hidden=false;$('macPerm').textContent='Mac permissions…';$('macPerm').onclick=()=>desk.permissions.manage().then(macTray).catch(()=>{})}
   macTray();macTick();setInterval(()=>{macTick();if(new Date().getSeconds()<30)macTray()},30000)}
-local(false);if(fixAD())local(true);if(st.roster)Core.clean(st.roster);if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
+local(false);if(fixAD())local(true);allR().forEach(r=>Core.clean(r));if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
 if(Array.isArray(st.rem)){const cut=Date.now()-30*864e5;st.rem=st.rem.filter(r=>remAt(r)>cut)}foldInit();renderMyRem();remDefaults();$('signLink').value=st.signLink||'ehr';
 pushUI();PUSH.at=Date.now();if(st.push)pushSync(true);else pushPrep();
 // re-send the schedule whenever the app comes back to the front, so the server always has it

@@ -287,6 +287,9 @@ details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summar
   <h2>Update the roster</h2>
   <label for="link">Roster link (OneDrive)</label>
   <input id="link" placeholder="Paste this month's link" autocomplete="off">
+  <p class="hint" id="autoMsg">Paste the link and the app fetches the roster from OneDrive every morning at 8 AM by itself.</p>
+  <div class="row"><button class="btn" id="autoNow">↻ Check OneDrive now</button></div>
+  <p class="hint" style="margin-top:14px">If that doesn't work, load it by hand:</p>
   <ol class="steps">
     <li><a class="btn" id="open" href="#" target="_blank" rel="noopener">Open roster in OneDrive</a></li>
     <li><span>In OneDrive tap <b>⋯</b> or <b>File</b> → <b>Download</b> (“Download a copy”).</span></li>
@@ -721,12 +724,17 @@ $('hol').addEventListener('change',()=>{st.hol=$('hol').value;save();render()});
 $('me').addEventListener('change',()=>{st.me=$('me').value;save();render()});
 $('month').addEventListener('change',()=>{if(st.roster){const v=$('month').value;if(st.old&&st.old[v])delete st.old[v];st.roster.month=v;save();render()}});
 $('pick').onclick=()=>$('file').click();
-$('refresh').onclick=()=>{openCard('setup');$('setup').scrollIntoView({behavior:'smooth',block:'start'});$('refMsg').textContent='Open the roster, download it, then choose the file.'};
-$('file').addEventListener('change',async()=>{const f=$('file').files[0];if(!f)return;$('loadMsg').textContent='Reading…';
-  try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const P=Core.parseWorkbook(wb,XLSX);
-    P.name=f.name.replace(/\s*\(\d+\)(?=\.\w+$)/,'');P.month=Core.monthFromName(P.name)||(st.roster&&st.roster.month)||'';P.loaded=Date.now();
+$('refresh').onclick=async()=>{if(/^https:\/\//.test(st.link||'')){$('refMsg').textContent='Checking OneDrive…';const r=await rosterAuto(true);if(r&&r.ok){$('refMsg').textContent=r.loaded?'New roster loaded.':'Already up to date ('+autoTime(r.at)+').';return}}
+  openCard('setup');$('setup').scrollIntoView({behavior:'smooth',block:'start'});$('refMsg').textContent='Open the roster, download it, then choose the file.'};
+$('autoNow').onclick=()=>rosterAuto(true);
+$('link').addEventListener('change',()=>{if(/^https:\/\//.test(st.link||''))rosterAuto(true)});
+// a roster file read from the phone (type 'array') or sent by the server each morning (type 'base64')
+function loadBook(data,type,name){const wb=XLSX.read(data,{type});const P=Core.parseWorkbook(wb,XLSX);
+    P.name=String(name||'').replace(/\s*\(\d+\)(?=\.\w+$)/,'');P.month=Core.monthFromName(P.name)||(st.roster&&st.roster.month)||'';P.loaded=Date.now();
     if(!st.roster||!st.roster.month)st.roster=null;const prev=P.month?addRoster(P):(st.roster=P,null);
-    st.changes=prev&&st.me&&P.month?{ym:P.month,at:P.loaded,list:rosterDiff(prev,P)}:null;save();if(mcp&&st.gSynced){$('gMsg').hidden=false;$('gMsg').textContent='New roster loaded — tap Sync to update Google Calendar.'}$('loadMsg').innerHTML='<span class="ok">Loaded '+esc(P.name)+' — '+P.staff.length+' staff.</span>';$('refMsg').textContent='';render();
+    st.changes=prev&&st.me&&P.month?{ym:P.month,at:P.loaded,list:rosterDiff(prev,P)}:null;save();if(mcp&&st.gSynced){$('gMsg').hidden=false;$('gMsg').textContent='New roster loaded — tap Sync to update Google Calendar.'}$('loadMsg').innerHTML='<span class="ok">Loaded '+esc(P.name)+' — '+P.staff.length+' staff.</span>';$('refMsg').textContent='';render();return P}
+$('file').addEventListener('change',async()=>{const f=$('file').files[0];if(!f)return;$('loadMsg').textContent='Reading…';
+  try{loadBook(await f.arrayBuffer(),'array',f.name);st.rhash=null;save();
     if(st.me)$('slip').scrollIntoView({behavior:'smooth',block:'start'});else $('me').focus()}
   catch(e){$('loadMsg').innerHTML='<span class="err">Could not read that file: '+esc(e.message)+'</span>'}
   $('file').value=''});
@@ -983,6 +991,24 @@ const PUSH={url:null,key:null,next:null,timer:0};
 async function pushPrep(){try{if(!PUSH.url){const r=await fetch('push-config.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.url)PUSH.url=String(j.url).replace(/\/$/,'')}}
     if(PUSH.url&&!PUSH.key){PUSH.key=localStorage.getItem('sasmec.vapid')||null;if(!PUSH.key){const r=await fetch(PUSH.url+'/vapid');const j=await r.json();if(j.key){PUSH.key=j.key;localStorage.setItem('sasmec.vapid',j.key)}}}}catch(e){}
   return!!(PUSH.url&&PUSH.key)}
+// Morning roster: the push server downloads the OneDrive file every day from 8 AM; the app asks it for the newest copy
+// whenever it opens and loads it if it is new. st.rhash = the copy last loaded, st.rid = the link's id on the server (for "roster changed" pushes).
+const autoTime=t=>t?new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+let autoBusy=null,autoAt=0;
+function autoUI(r,msg){const m=$('autoMsg');if(msg){m.innerHTML=msg;return}if(!r)return;
+  m.innerHTML=r.ok?'<span class="ok">Fetched from OneDrive '+esc(autoTime(r.at))+'</span>'+(r.name?' · '+esc(r.name):'')+'. It checks again every morning at 8 AM.'
+    :'<span class="err">Could not download the roster from OneDrive'+(r.at?' ('+esc(autoTime(r.at))+')':'')+'.</span> In OneDrive, share it as “Anyone with the link can view”, then paste that link here. Or load it by hand below.'}
+function rosterAuto(now){if(autoBusy)return autoBusy;const link=(st.link||'').trim();if(!/^https:\/\//.test(link))return Promise.resolve(null);
+  autoAt=Date.now();if(now)autoUI(null,'Checking OneDrive…');
+  return autoBusy=(async()=>{try{await pushPrep();if(!PUSH.url)throw new Error('no server');
+      const r=await fetch(PUSH.url+'/roster',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link,have:st.rhash||'',now:!!now})});const j=await r.json();
+      if(!r.ok){autoUI(null,'<span class="err">'+esc(j.error||'HTTP '+r.status)+'</span>');return null}
+      if(j.id&&st.rid!==j.id){st.rid=j.id;local(true);pushSoon()}
+      st.rauto={ok:j.ok,at:j.at,name:j.name};
+      if(j.file){try{loadBook(j.file,'base64',j.name||'');st.rhash=j.hash;j.loaded=1}catch(e){save();autoUI(null,'<span class="err">Downloaded the roster but could not read it: '+esc(e.message)+'</span>');return null}}
+      save();autoUI(j);return j}
+    catch(e){if(now)autoUI(null,'<span class="err">Could not reach the roster server. Try again in a moment.</span>');return null}
+    finally{autoBusy=null}})()}
 function pushEvents(){const x=expOpt(),now=Date.now();
   const duty=st.me?allR().flatMap(R=>Core.events(R,st.me,R.month,rules(),todayIso())).filter(e=>!e.allDay&&x[e.key[0]]).map(e=>({t:Date.parse(e.start+'+08:00'),title:e.subject.replace(/^SASMEC · /,''),body:e.body,sign:/^[io]/.test(e.key)?1:0,url:/^[io]/.test(e.key)?signUrl():undefined})):[];
   return duty.concat(myRems().map(r=>({t:remAt(r)-r.before*60000,title:r.title,body:remWhen(r)+(r.before?' · in '+BEFORE[r.before]:'')}))).filter(e=>e.t>now).sort((a,b)=>a.t-b.t)}
@@ -992,7 +1018,7 @@ const when=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',w
 function pushSoon(){if(!st.push)return;clearTimeout(PUSH.timer);PUSH.timer=setTimeout(()=>pushSync(false),1500)}
 async function pushSync(force){if(!st.push||!pushCan())return;try{if(!(await pushPrep()))return;const sub=await pushSub();
     if(!sub||Notification.permission==='denied'){st.push=0;local(true);return pushUI('<span class="err">Notifications were switched off for this app.</span> Tick the box to turn them on again.')}
-    const ev=pushEvents();const body=JSON.stringify({sub:sub.toJSON(),ev});const sig=String(body.length)+':'+[...body].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
+    const ev=pushEvents();const body=JSON.stringify({sub:sub.toJSON(),ev,rl:st.rid||undefined});const sig=String(body.length)+':'+[...body].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
     if(!force&&localStorage.getItem('sasmec.pushSig')===sig){pushUI();return}
     const r=await fetch(PUSH.url+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body});const j=await r.json();if(!r.ok)throw new Error(j.error||'HTTP '+r.status);
     localStorage.setItem('sasmec.pushSig',sig);PUSH.next=j.next;PUSH.n=j.n;PUSH.last=j.last;PUSH.beat=j.beat;pushUI()}
@@ -1148,9 +1174,9 @@ async function macInit(){try{desk=window.claude?await window.claude.use('desktop
   macTray();macTick();setInterval(()=>{macTick();if(new Date().getSeconds()<30)macTray()},30000)}
 local(false);if(fixAD())local(true);allR().forEach(r=>Core.clean(r));if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
 if(Array.isArray(st.rem)){const cut=Date.now()-30*864e5;st.rem=st.rem.filter(r=>remAt(r)>cut)}foldInit();renderMyRem();remDefaults();$('signLink').value=st.signLink||'ehr';
-pushUI();PUSH.at=Date.now();if(st.push)pushSync(true);else pushPrep();
+pushUI();PUSH.at=Date.now();if(st.push)pushSync(true);else pushPrep();if(st.rauto)autoUI(st.rauto);rosterAuto(false);
 // re-send the schedule whenever the app comes back to the front, so the server always has it
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&st.push&&Date.now()-(PUSH.at||0)>5*60000){PUSH.at=Date.now();pushSync(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(st.push&&Date.now()-(PUSH.at||0)>5*60000){PUSH.at=Date.now();pushSync(true)}if(Date.now()-autoAt>10*60000)rosterAuto(false)});
 // tapping a sign-in / sign-out notification opens this chooser (iPhone can't show buttons on the notification itself)
 function signSheet(on){const sh=$('signSheet');sh.hidden=!on;if(on){$('ins').hidden=true}}
 $('signX').onclick=()=>signSheet(false);$('signEhr').addEventListener('click',()=>signSheet(false));$('signHuris').addEventListener('click',()=>signSheet(false));

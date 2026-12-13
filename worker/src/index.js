@@ -3,6 +3,8 @@
 // A cron trigger runs every minute and sends any reminder that falls due in that minute.
 // Storage (KV binding PUSH):  vapid -> server keys,  subs -> list of ids,  s:<id> -> {sub, ev:[{t,title,body}], last},
 // jwt:<push service> -> signed VAPID token (reused for hours, as Apple asks),  beat -> time of the last timer run (every 10 min).
+// The morning roster download from OneDrive lives in roster.js.
+import { rosterRequest, morning } from './roster.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -139,6 +141,10 @@ export async function handle(req, env) {
     if (req.method !== 'POST') return json({ error: 'not found' }, 404);
     const data = await req.json().catch(() => null);
     if (!data) return json({ error: 'bad request' }, 400);
+    if (url.pathname === '/roster') {
+      const [out, status] = await rosterRequest(kv, data);
+      return json(out, status);
+    }
     if (url.pathname === '/sub') {
       if (!okSub(data.sub)) return json({ error: 'bad subscription' }, 400);
       const id = await sha(data.sub.endpoint);
@@ -146,7 +152,7 @@ export async function handle(req, env) {
       const tests = old ? (old.ev || []).filter(e => e.test && e.t > Date.now() - 60000) : [];
       const ev = clean(data.ev);
       const all = ev.concat(tests).sort((a, b) => a.t - b.t);
-      await kv.put('s:' + id, JSON.stringify({ sub: { endpoint: data.sub.endpoint, keys: { p256dh: data.sub.keys.p256dh, auth: data.sub.keys.auth } }, ev: all, at: Date.now(), last: old && old.last }));
+      await kv.put('s:' + id, JSON.stringify({ sub: { endpoint: data.sub.endpoint, keys: { p256dh: data.sub.keys.p256dh, auth: data.sub.keys.auth } }, ev: all, at: Date.now(), last: old && old.last, rl: /^[0-9a-f]{24}$/.test(data.rl || '') ? data.rl : undefined }));
       await addId(kv, id);
       return json({ ok: true, n: ev.length, next: ev[0] ? ev[0].t : null, last: (old && old.last) || null, beat: Number(await kv.get('beat')) || null });
     }
@@ -213,7 +219,32 @@ export async function tick(env, when, fetcher = fetch) {
   return sent;
 }
 
+// tell every phone that follows this roster that a new copy has arrived
+export async function rosterNews(env, id, rec, fetcher = fetch) {
+  const kv = env.PUSH;
+  let keys = null;
+  for (const sid of await ids(kv)) {
+    const s = await kv.get('s:' + sid, 'json');
+    if (!s || s.rl !== id) continue;
+    keys = keys || await vapidKeys(kv);
+    try {
+      const status = await sendPush(s.sub, { title: 'Roster updated', body: 'A new copy of the roster is in OneDrive. Open the app to see what changed for you.', tag: 'roster' }, keys, fetcher, kv);
+      if (status === 404 || status === 410) await dropId(kv, sid);
+    } catch (e) {}
+  }
+}
+
+// every 15 minutes: the morning roster download (it only does anything from 8 AM, once a day)
+export async function rosterTick(env, when, fetcher = fetch) {
+  if (when % (15 * 60000) !== 0) return [];
+  return morning(env.PUSH, when, (id, rec) => rosterNews(env, id, rec, fetcher), fetcher);
+}
+
 export default {
   fetch: (req, env) => handle(req, env),
-  scheduled: (event, env, ctx) => { ctx.waitUntil(tick(env, Math.floor(event.scheduledTime / 60000) * 60000)); },
+  scheduled: (event, env, ctx) => {
+    const when = Math.floor(event.scheduledTime / 60000) * 60000;
+    ctx.waitUntil(tick(env, when));
+    ctx.waitUntil(rosterTick(env, when).catch(() => {}));
+  },
 };

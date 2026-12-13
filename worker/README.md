@@ -7,7 +7,13 @@ A small Cloudflare Worker that sends the app's reminders as push notifications w
 - Storage: one KV namespace bound as `PUSH`. The server makes its own VAPID keys on first use and keeps them there.
 - The app finds the server through `push-config.json` at the site root: `{"url":"https://sasmec-push.<subdomain>.workers.dev"}`.
 
-Endpoints: `GET /vapid`, `POST /sub {sub, ev:[{t,title,body}]}`, `POST /unsub {endpoint}`, `POST /test {endpoint}`.
+Endpoints: `GET /vapid`, `POST /sub {sub, ev:[{t,title,body}], rl}`, `POST /unsub {endpoint}`, `POST /test {endpoint}`, `POST /roster {link, have, now}`.
+
+## Morning roster (roster.js, onedrive.js)
+
+- The app sends its OneDrive roster link to `POST /roster`. The server downloads the file without signing in (OneDrive's public shares API, then the anonymous token OneDrive's web page uses, then the link with `download=1`), keeps the newest copy in KV and returns it when the app's copy (`have`) is older.
+- Every day from 8:00 AM Malaysia time the timer downloads each link again (retrying about hourly if it fails). If the file changed it sends a "Roster updated" push to phones whose `/sub` carried that link's id (`rl`).
+- The file is only returned to a caller that sends the same link, and the link itself is never stored in the repository.
 
 ## Deploying
 

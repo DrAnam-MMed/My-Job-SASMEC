@@ -6,7 +6,8 @@
 import { download, okLink, shareUrl } from './onedrive.js';
 
 const MYT = 8 * 3600000;
-const MAX_LINKS = 5;
+const MAX_LINKS = 200; // one per person using the app; only the longest-unused is dropped past this
+const PER_TICK = 8; // downloads per timer run, to stay inside Cloudflare's limits
 const FORGET = 40 * 864e5; // a link no phone has asked about for 40 days is dropped
 const RETRY = 55 * 60000; // after a failed download, try again about every hour
 export const START_HOUR = 8;
@@ -96,6 +97,7 @@ export async function morning(kv, when, notify, fetcher = fetch) {
       continue;
     }
     if (rec.day === day || when - (rec.at || 0) < RETRY) continue;
+    if (done.length >= PER_TICK) continue; // the rest are done in the next runs
     const r = await fetchRoster(kv, id, fetcher, when);
     done.push({ id, ok: r.rec.ok, changed: r.changed });
     if (r.changed && notify) await notify(id, r.rec);

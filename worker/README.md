@@ -13,6 +13,7 @@ Endpoints: `GET /vapid`, `POST /sub {sub, ev:[{t,title,body}], rl}`, `POST /unsu
 
 - The app sends its OneDrive roster link to `POST /roster`. The server downloads the file without signing in (OneDrive's public shares API, then the anonymous token OneDrive's web page uses, then the link with `download=1`), keeps the newest copy in KV and returns it when the app's copy (`have`) is older.
 - Every day from 8:00 AM Malaysia time the timer downloads each link again (retrying about hourly if it fails). If the file changed it sends a "Roster updated" push to phones whose `/sub` carried that link's id (`rl`).
+- Each person's app sends its own link, so everyone gets their own roster (up to 200 links; a link nobody has asked about for 40 days is dropped). Up to 8 downloads per 5-minute timer run.
 - The file is only returned to a caller that sends the same link, and the link itself is never stored in the repository.
 
 ## Deploying

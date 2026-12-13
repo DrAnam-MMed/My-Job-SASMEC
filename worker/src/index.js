@@ -234,9 +234,9 @@ export async function rosterNews(env, id, rec, fetcher = fetch) {
   }
 }
 
-// every 15 minutes: the morning roster download (it only does anything from 8 AM, once a day)
+// every 5 minutes: the morning roster download (it only does anything from 8 AM, once a day for each person's link)
 export async function rosterTick(env, when, fetcher = fetch) {
-  if (when % (15 * 60000) !== 0) return [];
+  if (when % (5 * 60000) !== 0) return [];
   return morning(env.PUSH, when, (id, rec) => rosterNews(env, id, rec, fetcher), fetcher);
 }
 

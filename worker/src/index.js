@@ -138,6 +138,18 @@ export async function handle(req, env) {
   try {
     if (req.method === 'GET' && url.pathname === '/vapid') return json({ key: (await vapidKeys(kv)).pub });
     if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'My Job SASMEC push' });
+    // A health check with no personal data: when the timer last ran, and for each phone only times and send results.
+    if (req.method === 'GET' && url.pathname === '/health') {
+      const now = Date.now();
+      const out = [];
+      for (const id of await ids(kv)) {
+        const r = await kv.get('s:' + id, 'json');
+        if (!r) continue;
+        const ev = (r.ev || []).filter(e => e.t > now);
+        out.push({ saved: r.at || null, n: ev.length, next: ev[0] ? ev[0].t : null, signs: ev.filter(e => e.sign).length, last: r.last ? { at: r.last.at, t: r.last.t, status: r.last.status, error: r.last.error } : null });
+      }
+      return json({ now, beat: Number(await kv.get('beat')) || null, phones: out });
+    }
     if (req.method !== 'POST') return json({ error: 'not found' }, 404);
     const data = await req.json().catch(() => null);
     if (!data) return json({ error: 'bad request' }, 400);

@@ -119,6 +119,14 @@ export async function sendPush(sub, msg, keys, fetcher = fetch, kv) {
 // ---- storage helpers ----
 async function ids(kv) { return (await kv.get('subs', 'json')) || []; }
 async function addId(kv, id) { const l = await ids(kv); if (!l.includes(id)) { l.push(id); await kv.put('subs', JSON.stringify(l)); } }
+// The phone's push address no longer works (Apple/Google said 404 or 410): stop sending, but keep a note so the app,
+// next time it opens, knows to make a new address instead of sending the dead one again.
+async function markGone(kv, id) {
+  const l = await ids(kv);
+  if (l.includes(id)) await kv.put('subs', JSON.stringify(l.filter(x => x !== id)));
+  const rec = await kv.get('s:' + id, 'json');
+  if (rec) { rec.gone = Date.now(); rec.ev = []; await kv.put('s:' + id, JSON.stringify(rec), { expirationTtl: 60 * 864e2 }); }
+}
 async function dropId(kv, id) { const l = await ids(kv); if (l.includes(id)) await kv.put('subs', JSON.stringify(l.filter(x => x !== id))); await kv.delete('s:' + id); }
 
 const okUrl = u => /^https:\/\/[^\s]{1,290}$/.test(u || '') ? u : undefined;
@@ -161,6 +169,7 @@ export async function handle(req, env) {
       if (!okSub(data.sub)) return json({ error: 'bad subscription' }, 400);
       const id = await sha(data.sub.endpoint);
       const old = await kv.get('s:' + id, 'json');
+      if (old && old.gone) return json({ ok: false, gone: true, error: 'This phone\'s notification address has expired.' }, 410);
       const tests = old ? (old.ev || []).filter(e => e.test && e.t > Date.now() - 60000) : [];
       const ev = clean(data.ev);
       const all = ev.concat(tests).sort((a, b) => a.t - b.t);
@@ -208,7 +217,7 @@ export async function tick(env, when, fetcher = fetch) {
   const sent = [];
   for (const id of list) {
     const rec = await kv.get('s:' + id, 'json');
-    if (!rec) { await dropId(kv, id); continue; }
+    if (!rec || rec.gone) continue; // a new phone's record can take up to a minute to reach the timer's location: never drop it here
     const due = rec.ev.filter(e => e.t <= when && e.t > when - CATCHUP);
     if (!due.length && !rec.ev.some(e => e.t <= when)) continue;
     keys = keys || await vapidKeys(kv);
@@ -221,7 +230,7 @@ export async function tick(env, when, fetcher = fetch) {
         if (status === 404 || status === 410) { gone = true; break; }
       } catch (err) { sent.push({ id, t: e.t, error: String(err) }); last = { at: Date.now(), t: e.t, status: 0, error: String(err).slice(0, 120), title: e.title.slice(0, 60) }; }
     }
-    if (gone) { await dropId(kv, id); continue; }
+    if (gone) { await markGone(kv, id); continue; }
     // drop what was sent (and anything too old), reading again so a phone update made meanwhile isn't lost
     const cur = (await kv.get('s:' + id, 'json')) || rec;
     cur.ev = cur.ev.filter(e => e.t > when);
@@ -237,11 +246,11 @@ export async function rosterNews(env, id, rec, fetcher = fetch) {
   let keys = null;
   for (const sid of await ids(kv)) {
     const s = await kv.get('s:' + sid, 'json');
-    if (!s || s.rl !== id) continue;
+    if (!s || s.gone || s.rl !== id) continue;
     keys = keys || await vapidKeys(kv);
     try {
       const status = await sendPush(s.sub, { title: 'Roster updated', body: 'A new copy of the roster is in OneDrive. Open the app to see what changed for you.', tag: 'roster' }, keys, fetcher, kv);
-      if (status === 404 || status === 410) await dropId(kv, sid);
+      if (status === 404 || status === 410) await markGone(kv, sid);
     } catch (e) {}
   }
 }

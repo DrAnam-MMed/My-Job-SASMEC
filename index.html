@@ -1020,7 +1020,13 @@ async function pushSync(force){if(!st.push||!pushCan())return;try{if(!(await pus
     if(!sub||Notification.permission==='denied'){st.push=0;local(true);return pushUI('<span class="err">Notifications were switched off for this app.</span> Tick the box to turn them on again.')}
     const ev=pushEvents();const body=JSON.stringify({sub:sub.toJSON(),ev,rl:st.rid||undefined});const sig=String(body.length)+':'+[...body].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
     if(!force&&localStorage.getItem('sasmec.pushSig')===sig){pushUI();return}
-    const r=await fetch(PUSH.url+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body});const j=await r.json();if(!r.ok)throw new Error(j.error||'HTTP '+r.status);
+    const r=await fetch(PUSH.url+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body});const j=await r.json();
+    // Apple or Google said this phone's notification address has expired: make a new one and send again
+    if(j.gone){localStorage.removeItem('sasmec.pushSig');if(force==='renew')throw new Error('gone');if(!force)return pushSync(true);
+      try{await sub.unsubscribe();const reg=await navigator.serviceWorker.ready;await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(PUSH.key)})}
+      catch(err){return pushUI('<span class="err">This phone’s notification link has expired.</span> Turn “Send reminders to this device” off and on again to fix it.')}
+      return pushSync('renew')}
+    if(!r.ok)throw new Error(j.error||'HTTP '+r.status);
     localStorage.setItem('sasmec.pushSig',sig);PUSH.next=j.next;PUSH.n=j.n;PUSH.last=j.last;PUSH.beat=j.beat;pushUI()}
   catch(e){pushUI('<span class="err">Could not reach the notification server. It will try again next time you open the app.</span>')}}
 function pushUI(msg){const on=!!st.push;$('pushOn').checked=on;$('pushTest').hidden=!on;

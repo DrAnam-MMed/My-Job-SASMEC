@@ -154,7 +154,7 @@ export async function handle(req, env) {
         const r = await kv.get('s:' + id, 'json');
         if (!r) continue;
         const ev = (r.ev || []).filter(e => e.t > now);
-        out.push({ saved: r.at || null, n: ev.length, next: ev[0] ? ev[0].t : null, signs: ev.filter(e => e.sign).length, last: r.last ? { at: r.last.at, t: r.last.t, status: r.last.status, error: r.last.error } : null });
+        out.push({ saved: r.at || null, n: ev.length, next: ev[0] ? ev[0].t : null, signs: ev.filter(e => e.sign).length, last: r.last ? { at: r.last.at, t: r.last.t, status: r.last.status, error: r.last.error } : null, log: r.log || [] });
       }
       return json({ now, beat: Number(await kv.get('beat')) || null, phones: out });
     }
@@ -171,9 +171,10 @@ export async function handle(req, env) {
       const old = await kv.get('s:' + id, 'json');
       if (old && old.gone) return json({ ok: false, gone: true, error: 'This phone\'s notification address has expired.' }, 410);
       const tests = old ? (old.ev || []).filter(e => e.test && e.t > Date.now() - 60000) : [];
+      const log = old && old.log;
       const ev = clean(data.ev);
       const all = ev.concat(tests).sort((a, b) => a.t - b.t);
-      await kv.put('s:' + id, JSON.stringify({ sub: { endpoint: data.sub.endpoint, keys: { p256dh: data.sub.keys.p256dh, auth: data.sub.keys.auth } }, ev: all, at: Date.now(), last: old && old.last, rl: /^[0-9a-f]{24}$/.test(data.rl || '') ? data.rl : undefined }));
+      await kv.put('s:' + id, JSON.stringify({ sub: { endpoint: data.sub.endpoint, keys: { p256dh: data.sub.keys.p256dh, auth: data.sub.keys.auth } }, ev: all, at: Date.now(), last: old && old.last, log, rl: /^[0-9a-f]{24}$/.test(data.rl || '') ? data.rl : undefined }));
       await addId(kv, id);
       return json({ ok: true, n: ev.length, next: ev[0] ? ev[0].t : null, last: (old && old.last) || null, beat: Number(await kv.get('beat')) || null });
     }
@@ -234,7 +235,7 @@ export async function tick(env, when, fetcher = fetch) {
     // drop what was sent (and anything too old), reading again so a phone update made meanwhile isn't lost
     const cur = (await kv.get('s:' + id, 'json')) || rec;
     cur.ev = cur.ev.filter(e => e.t > when);
-    if (last) cur.last = last;
+    if (last) { cur.last = last; cur.log = sent.filter(x => x.id === id).map(x => ({ t: x.t, s: x.status || 0 })).concat(cur.log || []).slice(0, 10); }
     await kv.put('s:' + id, JSON.stringify(cur));
   }
   return sent;

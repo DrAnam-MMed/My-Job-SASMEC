@@ -1187,13 +1187,19 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 // tapping a sign-in / sign-out notification opens this chooser (iPhone can't show buttons on the notification itself)
 // in the installed iPhone app, open eHR / HURIS in Safari itself (x-safari-https://), not in the app's own browser view
 const inSafari=u=>onIOS&&asApp()?'x-safari-'+u:u;
-function signSheet(on){const sh=$('signSheet');sh.hidden=!on;if(on){$('ins').hidden=true;$('signEhr').href=inSafari(SIGNURL.ehr);$('signHuris').href=inSafari(SIGNURL.huris);$('signHere').hidden=!(onIOS&&asApp())}}
+// the chooser: the site picked in Notifications comes first. iPhone only lets a page hand an address to Safari when you tap,
+// so the app never tries to open it by itself; one tap on the big button opens Safari.
+function signSheet(on,url){const sh=$('signSheet');sh.hidden=!on;if(!on)return;$('ins').hidden=true;const app=onIOS&&asApp();
+  const first=url===SIGNURL.huris?'huris':url===SIGNURL.ehr?'ehr':'';
+  [['ehr','signEhr','eHR','SASMEC'],['huris','signHuris','HURIS','IIUM']].forEach(([k,id,name,org])=>{const a=$(id);a.href=inSafari(SIGNURL[k]);
+    if(app)a.removeAttribute('target');else a.target='_blank';
+    a.innerHTML=(app?'Open '+name+' in Safari':name)+'<small>'+org+'</small>';a.style.order=k===first?0:1;const pri=first?k===first:k==='ehr';a.classList.toggle('pri',pri);a.classList.toggle('gold',!pri)});
+  $('signHere').hidden=!app}
 $('signX').onclick=()=>signSheet(false);$('signEhr').addEventListener('click',()=>signSheet(false));$('signHuris').addEventListener('click',()=>signSheet(false));
 // a tapped sign-in / sign-out notification: show the chooser, and go straight to eHR or HURIS if one was chosen in Notifications.
 // The service worker also notes the tap, because iPhone opens the app's start page and drops the #sign.
 let tapDone=0;
-function signTap(url){if(Date.now()-tapDone<5000)return;tapDone=Date.now();signSheet(true);if('caches' in window)caches.open('sasmec-tap').then(c=>c.delete('./tap')).catch(()=>{});
-  if(Object.values(SIGNURL).includes(url))setTimeout(()=>{location.href=inSafari(url)},300)}
+function signTap(url){if(Date.now()-tapDone<5000)return;tapDone=Date.now();signSheet(true,url);if('caches' in window)caches.open('sasmec-tap').then(c=>c.delete('./tap')).catch(()=>{})}
 async function tapCheck(){try{if(!('caches' in window))return;const r=await (await caches.open('sasmec-tap')).match('./tap');if(!r)return;const j=await r.json();
   if(Date.now()-j.at<3*60000)signTap(j.url);else(await caches.open('sasmec-tap')).delete('./tap')}catch(e){}}
 if(location.hash==='#sign'){history.replaceState(null,'',location.pathname+location.search);signSheet(true)}

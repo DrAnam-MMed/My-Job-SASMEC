@@ -1186,8 +1186,16 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 // tapping a sign-in / sign-out notification opens this chooser (iPhone can't show buttons on the notification itself)
 function signSheet(on){const sh=$('signSheet');sh.hidden=!on;if(on){$('ins').hidden=true}}
 $('signX').onclick=()=>signSheet(false);$('signEhr').addEventListener('click',()=>signSheet(false));$('signHuris').addEventListener('click',()=>signSheet(false));
+// a tapped sign-in / sign-out notification: show the chooser, and go straight to eHR or HURIS if one was chosen in Notifications.
+// The service worker also notes the tap, because iPhone opens the app's start page and drops the #sign.
+let tapDone=0;
+function signTap(url){if(Date.now()-tapDone<5000)return;tapDone=Date.now();signSheet(true);if('caches' in window)caches.open('sasmec-tap').then(c=>c.delete('./tap')).catch(()=>{});
+  if(Object.values(SIGNURL).includes(url))setTimeout(()=>{location.href=url},300)}
+async function tapCheck(){try{if(!('caches' in window))return;const r=await (await caches.open('sasmec-tap')).match('./tap');if(!r)return;const j=await r.json();
+  if(Date.now()-j.at<3*60000)signTap(j.url);else(await caches.open('sasmec-tap')).delete('./tap')}catch(e){}}
 if(location.hash==='#sign'){history.replaceState(null,'',location.pathname+location.search);signSheet(true)}
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.sign)signSheet(true)});
+tapCheck();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tapCheck()});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.sign)signTap(e.data.url)});
 (async()=>{
   try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){}
   try{mcp=window.claude?await window.claude.use('mcp'):null}catch(e){mcp=null}

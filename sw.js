@@ -1,11 +1,11 @@
 // My Job SASMEC — offline support. Bump VERSION when you upload a new index.html.
-const VERSION = 'myjob-v22';
+const VERSION = 'myjob-v23';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'sasmec-tap').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -37,14 +37,18 @@ self.addEventListener('push', e => {
   if (sign) opt.actions = [{ action: 'ehr', title: 'eHR' }, { action: 'huris', title: 'HURIS' }];
   e.waitUntil(self.registration.showNotification(m.title || 'My Job SASMEC', opt));
 });
+// iPhone ignores the address given to openWindow from a notification (it always opens the app's start page),
+// so the tap is noted here and the app, once open, shows the eHR / HURIS chooser and goes to the chosen site.
+const TAP = 'sasmec-tap';
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  if (SIGN[e.action]) { e.waitUntil(self.clients.openWindow(SIGN[e.action])); return; }
   const d = e.notification.data || {};
-  if (d.url) { e.waitUntil(self.clients.openWindow(d.url)); return; }
-  const sign = d.sign;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) if ('focus' in c) { if (sign) c.postMessage({ sign: 1 }); return c.focus(); }
+  const go = SIGN[e.action] || (Object.values(SIGN).includes(d.url) ? d.url : null);
+  const sign = !!(d.sign || go);
+  e.waitUntil((async () => {
+    if (sign) { const c = await caches.open(TAP); await c.put('./tap', new Response(JSON.stringify({ at: Date.now(), url: go }))); }
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) if ('focus' in c) { if (sign) c.postMessage({ sign: 1, url: go }); return c.focus(); }
     return self.clients.openWindow(sign ? './#sign' : './');
-  }));
+  })());
 });

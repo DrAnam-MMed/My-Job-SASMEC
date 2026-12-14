@@ -51,6 +51,9 @@ jobs:
           set -euo pipefail
           echo "Push server: $WORKER_URL"
           for i in $(seq 1 12); do curl -sf "$WORKER_URL/vapid" && break; sleep 5; done
+          echo; echo "Health (times in Malaysia time):"
+          curl -sf "$WORKER_URL/health" | jq -r 'def my: if . then ((./1000+28800)|todate|.[0:16]) else "-" end;
+            "now \(.now|my)  timer last ran \(.beat|my)", (.phones[] | "phone: saved \(.saved|my)  upcoming \(.n) (sign \(.signs))  next \(.next|my)  last sent \(.last.at|my) for \(.last.t|my) status \(.last.status) \(.last.error // "")")' || true
           printf '{"url":"%s"}\n' "$WORKER_URL" > push-config.json
           git add push-config.json
           if ! git diff --cached --quiet; then

@@ -1,5 +1,5 @@
 // My Job SASMEC — offline support. Bump VERSION when you upload a new index.html.
-const VERSION = 'myjob-v25';
+const VERSION = 'myjob-v26';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -40,11 +40,14 @@ self.addEventListener('push', e => {
 // iPhone ignores the address given to openWindow from a notification (it always opens the app's start page),
 // so the tap is noted here and the app, once open, shows the eHR / HURIS chooser and goes to the chosen site.
 const TAP = 'sasmec-tap';
+const IOS = /iPhone|iPad|iPod/.test(self.navigator.userAgent) || (/Macintosh/.test(self.navigator.userAgent) && self.navigator.maxTouchPoints > 1);
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const d = e.notification.data || {};
   const go = SIGN[e.action] || (Object.values(SIGN).includes(d.url) ? d.url : null);
   const sign = !!(d.sign || go);
+  // Android and computers open the chosen site straight away; iPhone can't, so it gets the app's chooser below.
+  if (go && !IOS) { e.waitUntil(self.clients.openWindow(go)); return; }
   e.waitUntil((async () => {
     if (sign) { const c = await caches.open(TAP); await c.put('./tap', new Response(JSON.stringify({ at: Date.now(), url: go }))); }
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

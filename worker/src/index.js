@@ -158,6 +158,19 @@ export async function handle(req, env) {
       }
       return json({ now, beat: Number(await kv.get('beat')) || null, phones: out });
     }
+    // Widgets: the phone's widget (Scriptable) reads /w/<key>, and the calendar app (iPhone, Apple Watch) subscribes to /cal/<key>.ics.
+    // The key is a long random code the app made; without it nothing can be read.
+    let m;
+    if (req.method === 'GET' && (m = url.pathname.match(/^\/w\/([0-9a-f]{32})(?:\.json)?$/))) {
+      const w = await kv.get('w:' + m[1], 'json');
+      if (!w) return json({ error: 'not found' }, 404);
+      return new Response(JSON.stringify({ at: w.at, me: w.me, days: w.days }), { headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
+    if (req.method === 'GET' && (m = url.pathname.match(/^\/cal\/([0-9a-f]{32})\.ics$/))) {
+      const w = await kv.get('w:' + m[1], 'json');
+      if (!w || !w.ics) return new Response('Not found', { status: 404 });
+      return new Response(w.ics, { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Disposition': 'inline; filename="my-job-sasmec.ics"' } });
+    }
     if (req.method !== 'POST') return json({ error: 'not found' }, 404);
     const data = await req.json().catch(() => null);
     if (!data) return json({ error: 'bad request' }, 400);
@@ -177,6 +190,18 @@ export async function handle(req, env) {
       await kv.put('s:' + id, JSON.stringify({ sub: { endpoint: data.sub.endpoint, keys: { p256dh: data.sub.keys.p256dh, auth: data.sub.keys.auth } }, ev: all, at: Date.now(), last: old && old.last, log, rl: /^[0-9a-f]{24}$/.test(data.rl || '') ? data.rl : undefined }));
       await addId(kv, id);
       return json({ ok: true, n: ev.length, next: ev[0] ? ev[0].t : null, last: (old && old.last) || null, beat: Number(await kv.get('beat')) || null });
+    }
+    if (url.pathname === '/widget') {
+      if (!/^[0-9a-f]{32}$/.test(data.key || '')) return json({ error: 'bad key' }, 400);
+      if (data.off) { await kv.delete('w:' + data.key); return json({ ok: true }); }
+      const ics = String(data.ics || '');
+      if (!/^BEGIN:VCALENDAR/.test(ics) || ics.length > 300000) return json({ error: 'bad calendar' }, 400);
+      const s = v => String(v == null ? '' : v).slice(0, 160);
+      const days = (Array.isArray(data.days) ? data.days : []).filter(d => d && /^\d{4}-\d{2}-\d{2}$/.test(d.d)).slice(0, 45)
+        .map(d => ({ d: d.d, label: s(d.label).slice(0, 12), kind: s(d.kind).slice(0, 40), in: /^\d\d:\d\d$/.test(d.in) ? d.in : '', out: /^\d\d:\d\d$/.test(d.out) ? d.out : '', next: d.next ? 1 : 0, jobs: s(d.jobs), team: s(d.team) }));
+      // kept for 120 days after the app last sent it
+      await kv.put('w:' + data.key, JSON.stringify({ at: Date.now(), me: s(data.me).slice(0, 40), days, ics }), { expirationTtl: 120 * 864e2 });
+      return json({ ok: true, n: days.length });
     }
     if (url.pathname === '/unsub') {
       if (!data.endpoint) return json({ error: 'bad request' }, 400);

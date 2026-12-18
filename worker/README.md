@@ -7,7 +7,7 @@ A small Cloudflare Worker that sends the app's reminders as push notifications w
 - Storage: one KV namespace bound as `PUSH`. The server makes its own VAPID keys on first use and keeps them there.
 - The app finds the server through `push-config.json` at the site root: `{"url":"https://sasmec-push.<subdomain>.workers.dev"}`.
 
-Endpoints: `GET /vapid`, `POST /sub {sub, ev:[{t,title,body}], rl}`, `POST /unsub {endpoint}`, `POST /test {endpoint}`, `POST /roster {link, have, now}`.
+Endpoints: `GET /vapid`, `POST /widget {key, days, ics, me}` (or `{key, off:1}`), `GET /w/<key>` (widget data), `GET /cal/<key>.ics` (calendar feed), `POST /sub {sub, ev:[{t,title,body}], rl}`, `POST /unsub {endpoint}`, `POST /test {endpoint}`, `POST /roster {link, have, now}`.
 
 ## Morning roster (roster.js, onedrive.js)
 

@@ -239,6 +239,34 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
   </form>
   <p class="hint" id="myRemMsg"></p>
 </section>
+<section class="card" id="wCard" hidden>
+  <h2>Widgets &amp; Apple Watch</h2>
+  <p class="hint">See today's and tomorrow's duty without opening the app: on your iPhone Home Screen and Lock Screen, and on your Apple Watch face.</p>
+  <div class="opts" style="margin-top:8px"><label class="chk"><input type="checkbox" id="wOn"> Turn on widgets</label></div>
+  <p class="hint" id="wMsg"></p>
+  <div id="wUI" hidden>
+    <h3 class="sub3">Apple Watch, and the iPhone Calendar widget</h3>
+    <p class="hint">Add your duty to the iPhone Calendar app as a live calendar. Your watch face then shows your next duty (Calendar complication), and the Calendar widget shows it on your Home and Lock Screen. It updates by itself when your roster, leave, swaps or times change.</p>
+    <div class="row" style="margin-top:10px"><a class="btn pri" id="wCal" href="#">Add to Calendar</a><button class="btn" id="wCalCopy">Copy calendar link</button></div>
+    <details class="rmv"><summary>How to set it up</summary>
+      <p class="hint"><b>1.</b> Tap <b>Add to Calendar</b>, then <b>Subscribe</b>. If nothing opens: tap <b>Copy calendar link</b>, then iPhone <b>Settings → Apps → Calendar → Calendar Accounts → Add Account → Other → Add Subscribed Calendar</b>, paste and tap Next.<br>
+      <b>2. Apple Watch:</b> touch and hold the watch face, tap <b>Edit</b>, swipe to the complications, pick a spot and choose <b>Calendar</b> (Up Next). Your watch shows the duty a few minutes later. You can also see it in the Smart Stack (turn the Digital Crown).<br>
+      <b>3. iPhone:</b> touch and hold the Home Screen or Lock Screen, tap <b>Edit → Add Widget → Calendar → Up Next</b>.<br>
+      Android or Google Calendar: open Google Calendar on a computer, <b>Other calendars → + → From URL</b>, and paste the link.</p></details>
+    <h3 class="sub3">Roster widget for iPhone</h3>
+    <p class="hint">A widget made for this app: today's duty with sign in and out times, who you work with, and the next days. It uses the free app <b>Scriptable</b>.</p>
+    <div class="row" style="margin-top:10px"><a class="btn" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Get Scriptable</a><button class="btn pri" id="wCopy">Copy widget script</button></div>
+    <details class="rmv"><summary>How to set it up</summary>
+      <p class="hint"><b>1.</b> Install <b>Scriptable</b> from the App Store and open it once.<br>
+      <b>2.</b> Come back here and tap <b>Copy widget script</b>.<br>
+      <b>3.</b> In Scriptable tap <b>+</b>, paste, tap the title at the top and name it <b>My Job</b>, then tap <b>Done</b>.<br>
+      <b>4.</b> Touch and hold your Home Screen, tap <b>Edit → Add Widget → Scriptable</b>, choose a size and add it. Touch and hold the new widget, tap <b>Edit Widget</b>, and set <b>Script</b> to <b>My Job</b>.<br>
+      <b>5. Lock Screen:</b> touch and hold the Lock Screen, tap <b>Customize → Lock Screen</b>, tap the widget area, add <b>Scriptable</b>, then tap it and choose <b>My Job</b>.</p></details>
+    <p class="hint">Widgets show what the app last sent. It sends again each time you open the app or change something, so open it after a new roster arrives.</p>
+    <details class="rmv"><summary>Turn off or start again</summary>
+      <p class="hint">Unticking <b>Turn on widgets</b> removes your duty from the server and the calendar link stops working. Ticking it again makes a new link, so you would set up the calendar and widget again.</p></details>
+  </div>
+</section>
 <section class="card" id="remCard" hidden>
   <h2>Calendar sync</h2>
   <p class="hint">Puts the reminders you chose under Notifications, and your own reminders, into your phone's calendar.</p>
@@ -357,7 +385,8 @@ details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summar
 <section class="card" id="pwaCard" hidden><h2>Install the app</h2><p class="hint" id="pwaText"></p><div class="row" style="margin-top:12px"><button class="btn pri" id="pwaBtn" hidden>Install My Job SASMEC</button></div></section>
 <div class="privacy"><b>Your data stays on this device</b>
   <p>Your roster file, settings, the reminders and events you add, and your profile picture are stored only on this phone, and in any backup file you choose to save. They are not uploaded or shared with anyone.</p>
-  <p>The one exception: if you turn on notifications, the time, title and short note of each upcoming reminder are sent to this app's own notification server, only so it can send them to this phone. Turning notifications off removes them from the server.</p>
+  <p>One exception: if you turn on notifications, the time, title and short note of each upcoming reminder are sent to this app's own notification server, only so it can send them to this phone. Turning notifications off removes them from the server.</p>
+  <p>The other: if you turn on widgets, your duty for the coming weeks (times, places and who you work with) is kept on the same server under a long secret link, so your widget and calendar can read it. Turning widgets off removes it.</p>
   <p>Personal duty-roster helper. Not an official SASMEC @IIUM app.</p></div>
 </div>
 
@@ -619,7 +648,7 @@ function ics(evts,me,cancel){const esc=s=>String(s).replace(/\\/g,'\\\\').replac
   evts.forEach(e=>{if(e.allDay){L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start).slice(0,8)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+f(e.start).slice(0,8),'DTEND;VALUE=DATE:'+f(e.end).slice(0,8),
     'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT');if(cancel)L.push('STATUS:CANCELLED','SEQUENCE:1');L.push('END:VEVENT');return}
     L.push('BEGIN:VEVENT','UID:sasmec-'+me+'-'+f(e.start)+'-'+e.key+'@sasmec','DTSTAMP:'+now,'DTSTART;TZID=Asia/Kuala_Lumpur:'+f(e.start),'DTEND;TZID=Asia/Kuala_Lumpur:'+f(e.end),
-    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT');if(cancel){L.push('STATUS:CANCELLED','SEQUENCE:1','END:VEVENT');return}L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.subject),(e.alarm?'TRIGGER:-PT'+e.alarm+'M':'TRIGGER:PT0M'),'END:VALARM','END:VEVENT')});
+    'SUMMARY:'+esc(e.subject),'DESCRIPTION:'+esc(e.body),'TRANSP:TRANSPARENT');if(cancel){L.push('STATUS:CANCELLED','SEQUENCE:1','END:VEVENT');return}if(e.noAlarm){L.push('END:VEVENT');return}L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.subject),(e.alarm?'TRIGGER:-PT'+e.alarm+'M':'TRIGGER:PT0M'),'END:VALARM','END:VEVENT')});
   L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
 // one all-day event per working / on-call / leave day, so the calendar shows the roster at a glance
 function dutyDays(R,me,ym,rules,fromDay){const[y,m]=ym.split('-').map(Number);const dim=new Date(y,m,0).getDate();const out=[];
@@ -701,7 +730,7 @@ let st={dir:{},link:'',me:'',pm:'PM',off:'AL, X',roster:null};
 let dbDoc=null;
 function local(save){try{if(save)localStorage.setItem('sasmec',JSON.stringify(st));else{const v=localStorage.getItem('sasmec');if(v)Object.assign(st,JSON.parse(v))}}catch(e){}}
 let saving=Promise.resolve();
-function save(){local(true);pushSoon();if(dbDoc){const snap=JSON.stringify(st);saving=saving.then(()=>dbDoc.set({json:snap,at:Date.now()})).catch(()=>{})}}
+function save(){local(true);pushSoon();wSoon();if(dbDoc){const snap=JSON.stringify(st);saving=saving.then(()=>dbDoc.set({json:snap,at:Date.now()})).catch(()=>{})}}
 const rules=()=>({pm:st.pm,off:st.off,oncall:st.oncall||'',hol:st.hol||'',adj:st.adj||{},ovr:st.ovr||{}});
 // several months are kept: st.roster is the latest month, st.old={ym:roster} holds the others (last month and any later ones)
 const allR=()=>[st.roster,...Object.values(st.old||{})].filter(r=>r&&r.month).sort((a,b)=>a.month<b.month?-1:a.month>b.month?1:0);
@@ -822,7 +851,7 @@ function render(scroll){
   {const L=allR();$('mtabs').hidden=L.length<2;$('mtabs').innerHTML=L.map(r=>'<button type="button" class="btn'+(r.month===R.month?' on':'')+'" data-ym="'+r.month+'" aria-pressed="'+(r.month===R.month)+'">'+esc(monLbl(r.month))+'</button>').join('')}
   chgRender();
   $('monthTitle').textContent=new Date(ry,rm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' — '+me;
-  $('monthCard').hidden=$('remCard').hidden=$('pushCard').hidden=false;$('docCard').hidden=false;renderDir();renderExp();renderImp();
+  $('monthCard').hidden=$('remCard').hidden=$('pushCard').hidden=$('wCard').hidden=false;$('docCard').hidden=false;renderDir();renderExp();renderImp();
   const t=$('d'+td);if(t&&ty===ry&&tmo===rm){const box=$('days');const x=t.offsetLeft-box.offsetLeft-80;if(x<box.scrollLeft||x>box.scrollLeft+box.clientWidth-150)box.scrollLeft=Math.max(0,x)}
   {const t=(R.name||R.month)+' · loaded '+new Date(R.loaded).toLocaleDateString('en-GB',{day:'numeric',month:'short'});$('sub').title='Roster: '+t;$('sub').innerHTML='<span class="lg">Roster: </span>'+esc(t)}
   const lines=[];for(let i=1;i<=dim;i++)if(R.prelim[i])lines.push(i+': '+Core.summary(Core.dutyFor(R,me,i,rules())));
@@ -1083,9 +1112,56 @@ $('avaFile').addEventListener('change',()=>{const f=$('avaFile').files[0];$('ava
 avaShow();
 
 // cards that start folded: tap the title to open or close
+// Widgets: the app sends the coming weeks of duty to the push server under a random key (st.wkey).
+// The Scriptable widget (widget.js) reads /w/<key>; iPhone Calendar and Apple Watch subscribe to /cal/<key>.ics.
+var W={timer:0,script:null};
+const wDate=(y,m,d)=>y+'-'+pad2(m)+'-'+pad2(d);
+function wDays(){const out=[];if(!st.me)return out;const t=new Date();
+  for(let i=-1;i<=14;i++){const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),ym=x.getFullYear()+'-'+pad2(x.getMonth()+1),R=rosterOf(ym),dd=x.getDate();
+    if(!R||!R.prelim[dd])continue;const du=Core.dutyFor(R,st.me,dd,rules()),sh=du.shift,mx=du.as||st.me;
+    const k=!du.code&&!du.spots.length&&!sh.rest&&sh.kind!=='off'?'Not on the roster':sh.rest?sh.rest.replace(/ · .*/,''):sh.kind==='oncall'?(sh.passive?'Passive call':'On-call'):sh.kind==='off'?'Off / leave':sh.kind==='pm'?'PM shift':'Normal shift';
+    const team=[];if(!sh.rest)du.spots.forEach(sp=>{const c=(R.detail[dd]||[]).find(c=>c.where===sp.where&&c.names.includes(mx));(sp.peri||sp.solo?sp.with||[]:c?c.names:[]).forEach(n=>{if(n!==st.me&&n!==mx&&!team.includes(n))team.push(n)})});
+    out.push({d:wDate(x.getFullYear(),x.getMonth()+1,dd),label:du.label||'',kind:k,in:sh.in||'',out:sh.out||'',next:sh.next?1:0,
+      jobs:sh.rest?'':[...new Set(du.spots.map(whereTxt))].join(', '),team:team.map(n=>{const p=who(n);return p.name?short(p.name):n}).join(', ')})}
+  return out}
+// the calendar feed: one event per shift (sign in to sign out), and an all-day event for leave, post-call and public holidays
+function wFeed(){const ev=[];if(!st.me)return ev;const today=todayIso().slice(0,10),from=new Date(Date.now()-14*864e5);const fromIso=wDate(from.getFullYear(),from.getMonth()+1,from.getDate());
+  allR().forEach(R=>{const[y,m]=R.month.split('-').map(Number),dim=new Date(y,m,0).getDate();
+    for(let d=1;d<=dim;d++){if(!R.prelim[d])continue;const ds=wDate(y,m,d);if(ds<fromIso)continue;const du=Core.dutyFor(R,st.me,d,rules()),sh=du.shift;
+      const jobs=sh.rest?'':[...new Set(du.spots.map(whereTxt))].join(', ');
+      if(sh.in){const k=sh.kind==='oncall'?(sh.passive?'Passive call':'On-call'):sh.kind==='pm'?'PM shift':'';const nx=new Date(y,m-1,d+(sh.next?1:0));
+        const what=[k,jobs].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ');
+        ev.push({key:'w'+d,start:ds+'T'+sh.in+':00',end:wDate(nx.getFullYear(),nx.getMonth()+1,nx.getDate())+'T'+sh.out+':00',subject:(du.label||'Duty')+(what&&what!==du.label?' · '+what:''),body:Core.summary(du),noAlarm:1})}
+      else if(du.label&&sh.rest!=='Weekend'&&(du.code||sh.rest)){const nx=new Date(y,m-1,d+1);
+        ev.push({key:'w'+d,allDay:true,start:ds+'T00:00:00',end:wDate(nx.getFullYear(),nx.getMonth()+1,nx.getDate())+'T00:00:00',subject:du.label+(sh.rest&&sh.rest!==du.label?' · '+sh.rest:''),body:Core.summary(du)})}}});
+  return ev.sort((a,b)=>a.start<b.start?-1:1)}
+function wIcs(){return Core.ics(wFeed(),st.me||'me').replace('X-WR-CALNAME:My Job SASMEC','X-WR-CALNAME:My Job SASMEC\r\nX-WR-TIMEZONE:Asia/Kuala_Lumpur\r\nREFRESH-INTERVAL;VALUE=DURATION:PT1H\r\nX-PUBLISHED-TTL:PT1H')}
+const wLink=()=>PUSH.url&&st.wkey?PUSH.url+'/cal/'+st.wkey+'.ics':'';
+function wSoon(){if(!st.wkey)return;clearTimeout(W.timer);W.timer=setTimeout(()=>wSync(false),1800)}
+async function wSync(force){if(!st.wkey)return;try{if(!(await pushPrep())&&!PUSH.url)throw new Error('no server');
+    const body=JSON.stringify({key:st.wkey,me:st.me||'',days:wDays(),ics:wIcs()});const sig=String(body.length)+':'+[...body.replace(/DTSTAMP:\w+/g,'')].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
+    if(!force&&localStorage.getItem('sasmec.wSig')===sig)return wUI();
+    const r=await fetch(PUSH.url+'/widget',{method:'POST',headers:{'Content-Type':'application/json'},body});const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)throw new Error(j.error||'HTTP '+r.status);localStorage.setItem('sasmec.wSig',sig);st.wat=Date.now();local(true);wUI()}
+  catch(e){wUI('<span class="err">Could not reach the widget server. It will try again next time you open the app.</span>')}}
+function wUI(msg){const on=!!st.wkey;$('wOn').checked=on;$('wUI').hidden=!on;
+  if(on&&PUSH.url){$('wCal').href=wLink().replace(/^https:/,'webcal:')}
+  $('wMsg').innerHTML=msg!==undefined?msg:on?(st.wat?'<span class="ok">On.</span> Last sent '+esc(when(st.wat))+'.':'Turning on…'):'';
+  if(on&&!W.script)fetch('widget.js',{cache:'no-cache'}).then(r=>r.ok?r.text():null).then(t=>{if(t)W.script=t}).catch(()=>{})}
+function wScript(){return(W.script||'').replace('__DATA_URL__',PUSH.url+'/w/'+st.wkey)}
+async function wCopy(text,btn){try{await navigator.clipboard.writeText(text);const t=btn.textContent;btn.textContent='Copied';setTimeout(()=>{btn.textContent=t},1800)}catch(e){wUI('<span class="err">Could not copy. Try again.</span>')}}
+$('wOn').addEventListener('change',async e=>{const box=e.target;box.disabled=true;
+  try{if(!box.checked){const k=st.wkey;st.wkey='';st.wat=0;localStorage.removeItem('sasmec.wSig');save();
+      if(k&&await pushPrep().then(()=>PUSH.url))await fetch(PUSH.url+'/widget',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k,off:1})}).catch(()=>{});
+      wUI('Off. Your duty was removed from the server, and the old calendar link no longer works.');return}
+    await pushPrep();if(!PUSH.url){box.checked=false;wUI('<span class="err">The widget server isn’t ready yet. Try again later.</span>');return}
+    st.wkey=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');local(true);wUI();await wSync(true)}
+  finally{box.disabled=false}});
+$('wCalCopy').onclick=e=>wCopy(wLink(),e.target);
+$('wCopy').onclick=e=>{if(!W.script){wUI('<span class="err">The widget script is still loading. Try again in a moment.</span>');fetch('widget.js').then(r=>r.text()).then(t=>{W.script=t});return}wCopy(wScript(),e.target)};
 function setFold(c,closed){c.classList.toggle('closed',closed);c.querySelector('h2').setAttribute('aria-expanded',String(!closed))}
 function openCard(id){setFold($(id),false)}
-function foldInit(){['pushCard','remCard','setup','docCard','bakCard'].forEach(id=>{const c=$(id),h=c&&c.querySelector('h2');if(!h)return;c.classList.add('fold');
+function foldInit(){['pushCard','wCard','remCard','setup','docCard','bakCard'].forEach(id=>{const c=$(id),h=c&&c.querySelector('h2');if(!h)return;c.classList.add('fold');
   h.setAttribute('role','button');h.tabIndex=0;h.insertAdjacentHTML('beforeend','<span class="chev" aria-hidden="true"></span>');
   setFold(c,!(id==='setup'&&(!st.roster||!st.me)));
   h.addEventListener('click',()=>setFold(c,!c.classList.contains('closed')));h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}})})}
@@ -1181,9 +1257,9 @@ async function macInit(){try{desk=window.claude?await window.claude.use('desktop
   macTray();macTick();setInterval(()=>{macTick();if(new Date().getSeconds()<30)macTray()},30000)}
 local(false);if(fixAD())local(true);allR().forEach(r=>Core.clean(r));if(st.me&&['AL','SP','HQ','DW'].includes(st.me))st.me='';fill();render();
 if(Array.isArray(st.rem)){const cut=Date.now()-30*864e5;st.rem=st.rem.filter(r=>remAt(r)>cut)}foldInit();renderMyRem();remDefaults();$('signLink').value=st.signLink||'ehr';
-pushUI();PUSH.at=Date.now();if(st.push)pushSync(true);else pushPrep();if(st.rauto)autoUI(st.rauto);rosterAuto(false);
+pushUI();PUSH.at=Date.now();if(st.push)pushSync(true);else pushPrep();pushPrep().then(()=>{wUI();if(st.wkey)wSync(false)});if(st.rauto)autoUI(st.rauto);rosterAuto(false);
 // re-send the schedule whenever the app comes back to the front, so the server always has it
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(st.push&&Date.now()-(PUSH.at||0)>5*60000){PUSH.at=Date.now();pushSync(true)}if(Date.now()-autoAt>10*60000)rosterAuto(false)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(st.push&&Date.now()-(PUSH.at||0)>5*60000){PUSH.at=Date.now();pushSync(true)}if(Date.now()-autoAt>10*60000)rosterAuto(false);if(st.wkey)wSync(false)});
 // tapping a sign-in / sign-out notification opens this chooser (iPhone can't show buttons on the notification itself)
 // in the installed iPhone app, open eHR / HURIS in Safari itself (x-safari-https://), not in the app's own browser view
 const inSafari=u=>onIOS&&asApp()?'x-safari-'+u:u;

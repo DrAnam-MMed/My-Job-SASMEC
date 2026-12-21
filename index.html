@@ -135,7 +135,8 @@ header .ava{width:46px;height:46px}header .ava .ph{width:23px;height:23px}header
 
 <style>.nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:14px}.nav .btn{padding:0 14px}.nav #prev,.nav #next{white-space:nowrap}.nav #tmw{font-size:15px;line-height:1.15;flex-direction:column;gap:1px;justify-self:stretch;padding:4px 10px}.nav #tmw small{font-size:12px;color:var(--tq);font-weight:700}.nav #tmw:disabled{cursor:default;background:var(--chip)}.nav #prev{justify-self:start}.nav #next{justify-self:end}</style>
 <div class="nav" id="nav" hidden><button class="btn" id="prev" aria-label="Previous day">‹ Prev</button><button class="btn" id="tmw">Today</button><button class="btn" id="next" aria-label="Next day">Next ›</button></div>
-<div class="row" style="margin-top:10px"><button class="btn gold" id="signBtn" type="button">Sign in / out</button><button class="btn pri" id="refresh">↻ Refresh roster</button><span id="refMsg" class="hint"></span></div>
+<style>#signRow{justify-content:center}#refMsg:empty{display:none}#signRow #refMsg{flex-basis:100%;text-align:center}</style>
+<div class="row" id="signRow" style="margin-top:10px"><button class="btn gold" id="signBtn" type="button">Sign in / out</button><button class="btn pri" id="refresh">↻ Refresh roster</button><span id="refMsg" class="hint"></span></div>
 <section class="card chg" id="chgCard" hidden aria-live="polite"></section>
 
 <style>

@@ -135,7 +135,7 @@ header .ava{width:46px;height:46px}header .ava .ph{width:23px;height:23px}header
 
 <style>.nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:14px}.nav .btn{padding:0 14px}.nav #prev,.nav #next{white-space:nowrap}.nav #tmw{font-size:15px;line-height:1.15;flex-direction:column;gap:1px;justify-self:stretch;padding:4px 10px}.nav #tmw small{font-size:12px;color:var(--tq);font-weight:700}.nav #tmw:disabled{cursor:default;background:var(--chip)}.nav #prev{justify-self:start}.nav #next{justify-self:end}</style>
 <div class="nav" id="nav" hidden><button class="btn" id="prev" aria-label="Previous day">‹ Prev</button><button class="btn" id="tmw">Today</button><button class="btn" id="next" aria-label="Next day">Next ›</button></div>
-<div class="row" style="margin-top:10px"><button class="btn pri" id="refresh">↻ Refresh roster</button><span id="refMsg" class="hint"></span></div>
+<div class="row" style="margin-top:10px"><button class="btn gold" id="signBtn" type="button">Sign in / out</button><button class="btn pri" id="refresh">↻ Refresh roster</button><span id="refMsg" class="hint"></span></div>
 <section class="card chg" id="chgCard" hidden aria-live="polite"></section>
 
 <style>
@@ -1271,7 +1271,9 @@ function signSheet(on,url){const sh=$('signSheet');sh.hidden=!on;if(!on)return;$
     if(app)a.removeAttribute('target');else a.target='_blank';
     a.innerHTML=(app?'Open '+name+' in Safari':name)+'<small>'+org+'</small>';a.style.order=k===first?0:1;const pri=first?k===first:k==='ehr';a.classList.toggle('pri',pri);a.classList.toggle('gold',!pri)});
   $('signHere').hidden=!app}
-$('signX').onclick=()=>signSheet(false);$('signEhr').addEventListener('click',()=>signSheet(false));$('signHuris').addEventListener('click',()=>signSheet(false));
+$('signX').onclick=()=>signSheet(false);
+// the Sign in / out button under the day card opens the same chooser, with the site picked in Notifications first
+$('signBtn').onclick=()=>signSheet(true,st.signLink==='huris'?SIGNURL.huris:st.signLink==='ehr'?SIGNURL.ehr:'');$('signEhr').addEventListener('click',()=>signSheet(false));$('signHuris').addEventListener('click',()=>signSheet(false));
 // a tapped sign-in / sign-out notification: show the chooser, and go straight to eHR or HURIS if one was chosen in Notifications.
 // The service worker also notes the tap, because iPhone opens the app's start page and drops the #sign.
 let tapDone=0;

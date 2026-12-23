@@ -198,9 +198,9 @@ export async function handle(req, env) {
       if (!/^BEGIN:VCALENDAR/.test(ics) || ics.length > 300000) return json({ error: 'bad calendar' }, 400);
       const s = v => String(v == null ? '' : v).slice(0, 160);
       const days = (Array.isArray(data.days) ? data.days : []).filter(d => d && /^\d{4}-\d{2}-\d{2}$/.test(d.d)).slice(0, 45)
-        .map(d => ({ d: d.d, label: s(d.label).slice(0, 12), kind: s(d.kind).slice(0, 40), in: /^\d\d:\d\d$/.test(d.in) ? d.in : '', out: /^\d\d:\d\d$/.test(d.out) ? d.out : '', next: d.next ? 1 : 0, jobs: s(d.jobs), team: s(d.team) }));
+        .map(d => ({ d: d.d, label: s(d.label).slice(0, 12), kind: s(d.kind).slice(0, 40), in: /^\d\d:\d\d$/.test(d.in) ? d.in : '', out: /^\d\d:\d\d$/.test(d.out) ? d.out : '', next: d.next ? 1 : 0, jobs: s(d.jobs), team: s(d.team), tf: String(d.tf || '').slice(0, 600) }));
       // kept for 120 days after the app last sent it
-      await kv.put('w:' + data.key, JSON.stringify({ at: Date.now(), me: s(data.me).slice(0, 40), days, ics }), { expirationTtl: 120 * 864e2 });
+      await kv.put('w:' + data.key, JSON.stringify({ at: Date.now(), me: s(data.me).slice(0, 80), days, ics }), { expirationTtl: 120 * 864e2 });
       return json({ ok: true, n: days.length });
     }
     if (url.pathname === '/unsub') {

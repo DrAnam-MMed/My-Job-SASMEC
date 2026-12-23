@@ -148,6 +148,27 @@ function row(stack, x) {
   txt(r, x.in ? x.in + (x.next ? '+' : '') : '', F.med(12), MUTED);
 }
 
+// a fuller line for the large widget: a soft band with label, what it is, and the whole time
+const BAND = dyn('#F2F3F5', '#2A2A2D');
+function bandRow(stack, x) {
+  const k = kindOf(x);
+  const r = stack.addStack();
+  r.backgroundColor = BAND;
+  r.cornerRadius = 10;
+  r.setPadding(5, 10, 5, 10);
+  r.centerAlignContent();
+  const d = r.addStack(); d.size = new Size(32, 0);
+  txt(d, wk(x.d), F.semi(12), MUTED);
+  d.addSpacer();
+  symbol(r, k.s, 11, k.c);
+  r.addSpacer(7);
+  txt(r, shortLabel(x), F.bold(14), INK, { scale: 0.7 });
+  const kl = kindLine(x);
+  if (kl && kl !== x.label && kl.indexOf(x.label + ' ') !== 0) { r.addSpacer(6); txt(r, kl, F.med(12), MUTED, { scale: 0.7 }); }
+  r.addSpacer();
+  if (x.in) txt(r, x.in + '–' + x.out + (x.next ? ' +1' : ''), F.semi(12), MUTED);
+}
+
 function stale(w, data, now) {
   if (!data.at || now - data.at < 36 * 3600e3) return;
   w.addSpacer(4);
@@ -233,12 +254,12 @@ async function build() {
   hero(w, p, 44);
   if (x.team) { w.addSpacer(8); txt(w, 'With ' + x.team, F.med(13), MUTED, { lines: 2 }); }
   w.addSpacer(14);
-  const line = w.addStack(); line.size = new Size(0, 1); line.backgroundColor = RULE; line.addSpacer();
-  w.addSpacer(12);
   txt(w, 'Coming days', F.bold(13), MUTED);
   w.addSpacer(8);
-  p.rest.slice(0, 7).forEach((r, i) => { if (i) w.addSpacer(7); row(w, r); });
-  w.addSpacer();
+  // the rows share out the space that is left, so the widget is filled top to bottom
+  const list = p.rest.slice(0, x.team ? 6 : 7), spread = list.length >= 5;
+  list.forEach((r, i) => { if (i) { if (spread) w.addSpacer(); else w.addSpacer(6); } bandRow(w, r); });
+  if (!spread) w.addSpacer();
   stale(w, data, now);
   return w;
 }

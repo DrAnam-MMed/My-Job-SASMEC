@@ -1,9 +1,9 @@
 // My Job SASMEC widget for Scriptable (iPhone Home Screen and Lock Screen).
 // Made by the My Job SASMEC app: copy it from "Widgets & Apple Watch", paste it into Scriptable as a new script.
 // It shows today's duty (or tomorrow's once today's shift is over) and the next days.
+// Follows the phone's light or dark mode. Each kind of duty has its own colour and symbol.
 const DATA_URL = '__DATA_URL__';
 
-const TEAL = new Color('#0F766E'), DARK = new Color('#0B4F4A'), AMBER = new Color('#F5B731'), WHITE = Color.white(), SOFT = new Color('#FFFFFF', 0.72);
 const fm = FileManager.local();
 const cacheFile = fm.joinPath(fm.documentsDirectory(), 'myjob-sasmec-widget.json');
 
@@ -18,54 +18,140 @@ async function load() {
   return null;
 }
 
+// ---- look ----
+const dyn = (light, dark) => Color.dynamic(new Color(light), new Color(dark));
+const BG = dyn('#FFFFFF', '#1C1C1E');
+const INK = dyn('#111418', '#F5F5F7');
+const MUTED = dyn('#6B7076', '#9A9AA1');
+const RULE = dyn('#E9EAEC', '#2E2E31');
+// colour and SF Symbol for each kind of day
+const KINDS = {
+  call: { c: dyn('#D23F31', '#FF6A5C'), s: 'staroflife.fill' },
+  passive: { c: dyn('#C76A12', '#FFA348'), s: 'moon.stars.fill' },
+  pm: { c: dyn('#4F46C8', '#8E88FF'), s: 'sunset.fill' },
+  work: { c: dyn('#0F766E', '#2DD4BF'), s: 'sun.max.fill' },
+  study: { c: dyn('#0F766E', '#2DD4BF'), s: 'book.fill' },
+  post: { c: dyn('#6B7076', '#A1A1A8'), s: 'bed.double.fill' },
+  leave: { c: dyn('#6B7076', '#A1A1A8'), s: 'airplane' },
+  off: { c: dyn('#6B7076', '#A1A1A8'), s: 'leaf.fill' },
+  none: { c: dyn('#6B7076', '#A1A1A8'), s: 'calendar' },
+};
+function kindOf(x) {
+  const k = (x.kind || '').toLowerCase(), l = (x.label || '').toUpperCase();
+  if (k === 'on-call') return KINDS.call;
+  if (k === 'passive call') return KINDS.passive;
+  if (k === 'pm shift') return KINDS.pm;
+  if (k === 'post-call') return KINDS.post;
+  if (k === 'leave' || (/leave/.test(k) && l !== 'OFF')) return KINDS.leave;
+  if (/off|weekend|holiday/.test(k)) return KINDS.off;
+  if (k === 'not on the roster') return KINDS.none;
+  if (/^(AD|C)$/.test(l) || /academic|course/i.test(x.jobs || '')) return KINDS.study;
+  return KINDS.work;
+}
+
+const F = {
+  hero: s => Font.heavyRoundedSystemFont(s),
+  bold: s => Font.boldRoundedSystemFont(s),
+  semi: s => Font.semiboldRoundedSystemFont(s),
+  med: s => Font.mediumRoundedSystemFont(s),
+};
+
+// ---- dates ----
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-const atTime = (ds, t, plusDay) => { const [y, m, d] = ds.split('-').map(Number); const [h, mi] = t.split(':').map(Number); return new Date(y, m - 1, d + (plusDay ? 1 : 0), h, mi); };
-const dayName = ds => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }); };
-const times = x => x.in ? x.in + '–' + x.out + (x.next ? ' +1' : '') : '';
-const short = x => x.label || (x.kind === 'Not on the roster' ? '—' : x.kind);
+const toDate = ds => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d); };
+const atTime = (ds, t, plusDay) => { const [h, mi] = t.split(':').map(Number); const d = toDate(ds); d.setDate(d.getDate() + (plusDay ? 1 : 0)); d.setHours(h, mi, 0, 0); return d; };
+const wk = ds => toDate(ds).toLocaleDateString('en-GB', { weekday: 'short' });
+const dateLine = ds => toDate(ds).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const shortLabel = x => x.label || (x.kind === 'Not on the roster' ? '—' : x.kind);
+// the line under the big label: what kind of day it is, unless the label already says it
+function kindLine(x) {
+  const k = x.kind || '';
+  if (k === 'Normal shift') return x.jobs || 'Normal shift';
+  if (k === 'Off / leave') return x.label === 'OFF' ? 'Day off' : 'Leave';
+  return k;
+}
 
 // which day to show big: a shift still running from yesterday, else today until its shift ends, then tomorrow
 function pick(days, now) {
   const by = {}; days.forEach(x => by[x.d] = x);
   const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const y = new Date(t.getTime() - 864e5), tm = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1);
+  const y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1), tm = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1);
   const Y = by[iso(y)], T = by[iso(t)], N = by[iso(tm)];
-  if (Y && Y.in && Y.next && now < atTime(Y.d, Y.out, 1)) return { x: Y, head: 'NOW', rest: days.filter(x => x.d >= iso(t)) };
-  if (T && !(T.in && now >= atTime(T.d, T.out, T.next))) return { x: T, head: 'TODAY', rest: days.filter(x => x.d > T.d) };
-  if (N) return { x: N, head: 'TOMORROW', rest: days.filter(x => x.d > N.d) };
+  if (Y && Y.in && Y.next && now < atTime(Y.d, Y.out, 1)) return { x: Y, head: 'Now', rest: days.filter(x => x.d >= iso(t)) };
+  if (T && !(T.in && now >= atTime(T.d, T.out, T.next))) return { x: T, head: 'Today', rest: days.filter(x => x.d > T.d) };
+  if (N) return { x: N, head: 'Tomorrow', rest: days.filter(x => x.d > N.d) };
   const later = days.filter(x => x.d > iso(t));
-  return later.length ? { x: later[0], head: dayName(later[0].d).toUpperCase(), rest: later.slice(1) } : null;
+  return later.length ? { x: later[0], head: wk(later[0].d), rest: later.slice(1) } : null;
 }
 
-function text(stack, s, size, color, weight) {
-  const t = stack.addText(s);
-  t.font = weight === 'bold' ? Font.boldSystemFont(size) : weight === 'semi' ? Font.semiboldSystemFont(size) : Font.systemFont(size);
-  t.textColor = color || WHITE;
-  t.lineLimit = 1;
-  t.minimumScaleFactor = 0.6;
+// ---- building blocks ----
+function txt(stack, s, font, color, opts = {}) {
+  const t = stack.addText(String(s));
+  t.font = font;
+  t.textColor = color;
+  t.lineLimit = opts.lines || 1;
+  t.minimumScaleFactor = opts.scale || 0.75;
   return t;
 }
-
-function bigDay(stack, p, small) {
-  const x = p.x;
-  text(stack, p.head + ' · ' + dayName(x.d), small ? 11 : 12, AMBER, 'semi');
-  stack.addSpacer(2);
-  text(stack, short(x), small ? 30 : 34, WHITE, 'bold');
-  if (x.in) text(stack, (x.kind && x.kind !== 'Normal shift' ? x.kind + ' ' : '') + times(x), small ? 13 : 14, WHITE, 'semi');
-  else if (x.kind && x.kind !== x.label) text(stack, x.kind, small ? 13 : 14, WHITE, 'semi');
-  if (x.jobs) text(stack, x.jobs, 12, SOFT);
-  if (x.team && !small) text(stack, 'with ' + x.team, 12, SOFT);
+function symbol(stack, name, size, color) {
+  const sym = SFSymbol.named(name) || SFSymbol.named('calendar');
+  sym.applyFont(Font.semiboldSystemFont(size));
+  const img = stack.addImage(sym.image);
+  img.imageSize = new Size(size + 2, size + 2);
+  img.tintColor = color;
+  return img;
 }
 
+// top line: symbol + "Today" in the duty colour, the date on the right
+function header(stack, p, k, compact) {
+  const h = stack.addStack();
+  h.centerAlignContent();
+  symbol(h, k.s, compact ? 12 : 13, k.c);
+  h.addSpacer(5);
+  txt(h, p.head, F.bold(compact ? 13 : 14), k.c);
+  h.addSpacer();
+  txt(h, compact ? toDate(p.x.d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : dateLine(p.x.d), F.semi(compact ? 13 : 14), MUTED);
+}
+
+// the big duty: label, what it is, and the time pill
+function hero(stack, p, size) {
+  const x = p.x, k = kindOf(x);
+  txt(stack, shortLabel(x), F.hero(size), INK, { scale: 0.5 });
+  const kl = kindLine(x);
+  if (kl && kl !== x.label) { stack.addSpacer(1); txt(stack, kl, F.semi(13), MUTED, { scale: 0.8 }); }
+  if (x.in) {
+    stack.addSpacer(8);
+    const pill = stack.addStack();
+    pill.backgroundColor = k.c;
+    pill.cornerRadius = 9;
+    pill.setPadding(4, 8, 4, 8);
+    pill.centerAlignContent();
+    txt(pill, x.in + ' – ' + x.out, F.bold(14), Color.white(), { scale: 0.7 });
+    if (x.next) { pill.addSpacer(4); txt(pill, '+1', F.bold(11), new Color('#FFFFFF', 0.8)); }
+  }
+}
+
+// one line in the list of coming days
 function row(stack, x) {
+  const k = kindOf(x);
   const r = stack.addStack();
   r.centerAlignContent();
-  const d = text(r, dayName(x.d), 12, SOFT); d.font = Font.mediumMonospacedSystemFont(12);
-  r.addSpacer(8);
-  text(r, short(x), 13, WHITE, 'bold');
+  const d = r.addStack(); d.size = new Size(30, 0);
+  txt(d, wk(x.d), F.semi(12), MUTED);
+  d.addSpacer();
+  r.addSpacer(4);
+  symbol(r, k.s, 10, k.c);
+  r.addSpacer(6);
+  txt(r, shortLabel(x), F.bold(13), INK, { scale: 0.7 });
   r.addSpacer();
-  text(r, times(x), 12, SOFT);
+  txt(r, x.in ? x.in + (x.next ? '+' : '') : '', F.med(12), MUTED);
+}
+
+function stale(w, data, now) {
+  if (!data.at || now - data.at < 36 * 3600e3) return;
+  w.addSpacer(4);
+  txt(w, 'Open My Job to refresh', F.med(10), MUTED);
 }
 
 async function build() {
@@ -74,66 +160,90 @@ async function build() {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 30 * 60000);
   const lock = /^accessory/.test(fam);
-  if (!lock) {
-    const g = new LinearGradient(); g.colors = [TEAL, DARK]; g.locations = [0, 1]; w.backgroundGradient = g;
-    w.setPadding(14, 14, 14, 14);
-  }
-  if (!data || !data.days || !data.days.length) {
-    if (lock) text(w, 'My Job: open the app', 12, WHITE, 'semi');
-    else { text(w, 'My Job SASMEC', 14, AMBER, 'bold'); text(w, 'No duty yet. Open the app with your roster loaded.', 12, WHITE); }
+  if (!lock) { w.backgroundColor = BG; w.setPadding(15, 15, 15, 15); }
+  const now = new Date();
+  const p = data && data.days && data.days.length ? pick(data.days, now) : null;
+
+  if (!p) {
+    const msg = !data || !data.days || !data.days.length ? 'Open My Job with your roster loaded' : 'Open My Job when the next roster arrives';
+    if (lock) { txt(w, 'My Job', F.bold(13), Color.white()); txt(w, msg, F.med(12), Color.white(), { lines: 2 }); return w; }
+    const h = w.addStack(); h.centerAlignContent(); symbol(h, 'calendar', 13, KINDS.work.c); h.addSpacer(5); txt(h, 'My Job', F.bold(14), KINDS.work.c);
+    w.addSpacer();
+    txt(w, 'No duty to show', F.bold(17), INK);
+    w.addSpacer(2);
+    txt(w, msg, F.med(13), MUTED, { lines: 2 });
     return w;
   }
-  const now = new Date();
-  const p = pick(data.days, now);
-  if (!p) { text(w, lock ? 'My Job: roster ends' : 'Roster ends here. Open the app after the next roster arrives.', 12, WHITE); return w; }
-  const x = p.x, nx = p.rest[0];
-  const headShort = p.head === 'TOMORROW' ? 'Tmrw' : p.head === 'TODAY' ? 'Today' : p.head === 'NOW' ? 'Now' : dayName(x.d);
 
-  if (fam === 'accessoryInline') { text(w, headShort + ': ' + short(x) + (x.in ? ' ' + times(x) : ''), 12); return w; }
+  const x = p.x, k = kindOf(x), nx = p.rest[0];
+
+  // ---- Lock Screen (iOS draws these in one tint) ----
+  if (fam === 'accessoryInline') {
+    txt(w, p.head + ' ' + shortLabel(x) + (x.in ? ' · ' + x.in + '–' + x.out : ''), F.semi(12), Color.white());
+    return w;
+  }
   if (fam === 'accessoryCircular') {
     w.addAccessoryWidgetBackground = true;
     const s = w.addStack(); s.layoutVertically(); s.centerAlignContent();
-    const a = text(s, headShort, 9, WHITE, 'semi'); a.centerAlignText();
-    const b = text(s, short(x), 14, WHITE, 'bold'); b.centerAlignText();
-    if (x.in) { const c = text(s, x.in, 10, WHITE); c.centerAlignText(); }
+    const top = s.addStack(); top.addSpacer(); symbol(top, k.s, 10, Color.white()); top.addSpacer();
+    const a = txt(s, shortLabel(x), F.hero(15), Color.white(), { scale: 0.5 }); a.centerAlignText();
+    const b = txt(s, x.in || p.head, F.semi(10), Color.white()); b.centerAlignText();
     return w;
   }
   if (fam === 'accessoryRectangular') {
-    text(w, headShort + ' · ' + short(x), 14, WHITE, 'bold');
-    text(w, x.in ? times(x) + (x.jobs ? ' · ' + x.jobs : '') : (x.kind || ''), 12, WHITE);
-    if (nx) text(w, dayName(nx.d) + ': ' + short(nx) + (nx.in ? ' ' + nx.in : ''), 12, WHITE);
+    const h = w.addStack(); h.centerAlignContent();
+    symbol(h, k.s, 11, Color.white()); h.addSpacer(4);
+    txt(h, p.head, F.semi(12), Color.white()).textOpacity = 0.8;
+    txt(w, shortLabel(x) + (x.in ? '  ' + x.in + '–' + x.out : ''), F.bold(16), Color.white(), { scale: 0.6 });
+    if (nx) txt(w, wk(nx.d) + ' · ' + shortLabel(nx) + (nx.in ? ' ' + nx.in : ''), F.med(12), Color.white()).textOpacity = 0.8;
     return w;
   }
+
+  // ---- Home Screen ----
   if (fam === 'small') {
-    bigDay(w, p, true);
+    header(w, p, k, true);
     w.addSpacer();
-    if (nx) text(w, dayName(nx.d) + ' · ' + short(nx) + (nx.in ? ' ' + nx.in : ''), 11, SOFT, 'semi');
+    hero(w, p, 38);
+    if (!x.in && nx) { w.addSpacer(6); txt(w, wk(nx.d) + ' · ' + shortLabel(nx) + (nx.in ? ' ' + nx.in : ''), F.semi(12), MUTED); }
+    stale(w, data, now);
     return w;
   }
-  // medium and large: the day on the left, the next days on the right (large: below)
-  const main = w.addStack();
+
   if (fam === 'medium') {
-    const left = main.addStack(); left.layoutVertically(); left.size = new Size(150, 0);
-    bigDay(left, p, true);
-    main.addSpacer(10);
+    const main = w.addStack();
+    const left = main.addStack(); left.layoutVertically(); left.size = new Size(138, 0);
+    header(left, p, k, true);
+    left.addSpacer();
+    hero(left, p, 36);
+    main.addSpacer(14);
+    const line = main.addStack(); line.size = new Size(1, 0); line.backgroundColor = RULE;
+    main.addSpacer(14);
     const right = main.addStack(); right.layoutVertically();
-    text(right, 'NEXT', 11, AMBER, 'semi'); right.addSpacer(3);
-    p.rest.slice(0, 5).forEach(r => { row(right, r); right.addSpacer(2); });
-  } else {
-    main.layoutVertically();
-    bigDay(main, p, false);
-    main.addSpacer(12);
-    text(main, 'NEXT DAYS', 11, AMBER, 'semi'); main.addSpacer(4);
-    p.rest.slice(0, 8).forEach(r => { row(main, r); main.addSpacer(3); });
+    txt(right, 'Next', F.bold(13), MUTED);
+    right.addSpacer(6);
+    p.rest.slice(0, 5).forEach((r, i) => { if (i) right.addSpacer(5); row(right, r); });
+    right.addSpacer();
+    stale(w, data, now);
+    return w;
   }
+
+  // large
+  header(w, p, k, false);
+  w.addSpacer(10);
+  hero(w, p, 44);
+  if (x.team) { w.addSpacer(8); txt(w, 'With ' + x.team, F.med(13), MUTED, { lines: 2 }); }
+  w.addSpacer(14);
+  const line = w.addStack(); line.size = new Size(0, 1); line.backgroundColor = RULE; line.addSpacer();
+  w.addSpacer(12);
+  txt(w, 'Coming days', F.bold(13), MUTED);
+  w.addSpacer(8);
+  p.rest.slice(0, 7).forEach((r, i) => { if (i) w.addSpacer(7); row(w, r); });
   w.addSpacer();
-  const f = text(w, 'Updated ' + new Date(data.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), 9, SOFT);
-  f.rightAlignText();
+  stale(w, data, now);
   return w;
 }
 
 const widget = await build();
-if (config.runsInWidget) Script.setWidget(widget);
-else if (config.runsInAccessoryWidget) Script.setWidget(widget);
+if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
 else await widget.presentMedium();
 Script.complete();

@@ -114,6 +114,10 @@ function avatar(stack, size) {
   img.imageSize = new Size(size, size);
   img.cornerRadius = size / 2;
 }
+// a link that opens this script on one day (Scriptable runs it with ?day=...)
+const dayUrl = ds => 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?day=' + ds;
+// your own name, sent by the app: "Dr First Second"
+const myName = data => { const n = String((data && data.me) || '').trim(); if (!n || /^[A-Z]{2,3}$/.test(n)) return n; const w = n.replace(/^(dr|prof|assoc\.? prof|dato['’]?|datuk)\.?\s+/i, '').split(/\s+/).filter(x => !/^(bin|binti)$/i.test(x)); return 'Dr ' + w.slice(0, 2).join(' '); };
 // "Dr Aisyah Rahman, Dr Hafiz Omar" -> "Aisyah, Hafiz" where space is short
 const firstNames = t => String(t || '').split(/,\s*/).map(n => n.replace(/^(Dr|Prof|Assoc Prof|Dato|Datuk)\.?\s+/i, '').split(/\s+/)[0]).filter(Boolean).join(', ');
 
@@ -168,6 +172,7 @@ function row(stack, x) {
   txt(r, shortLabel(x), F.bold(13), INK, { scale: 0.7 });
   r.addSpacer();
   txt(r, x.in ? x.in + (x.next ? '+' : '') : '', F.med(12), MUTED);
+  return r;
 }
 
 // a fuller line for the large widget: a soft band with label, what it is, and the whole time
@@ -189,6 +194,7 @@ function bandRow(stack, x) {
   if (kl && kl !== x.label && kl.indexOf(x.label + ' ') !== 0) { r.addSpacer(6); txt(r, kl, F.med(12), MUTED, { scale: 0.6 }); }
   r.addSpacer();
   if (x.in) txt(r, x.in + '–' + x.out + (x.next ? ' +1' : ''), F.semi(12), MUTED);
+  return r;
 }
 
 function stale(w, data, now) {
@@ -219,6 +225,7 @@ async function build() {
   }
 
   const x = p.x, k = kindOf(x), nx = p.rest[0];
+  if (!lock) w.url = dayUrl(x.d);
 
   // ---- Lock Screen (iOS draws these in one tint) ----
   if (fam === 'accessoryInline') {
@@ -264,28 +271,76 @@ async function build() {
     const right = main.addStack(); right.layoutVertically();
     txt(right, 'Next', F.bold(13), MUTED);
     right.addSpacer(6);
-    p.rest.slice(0, 5).forEach((r, i) => { if (i) right.addSpacer(5); row(right, r); });
+    p.rest.slice(0, 5).forEach((r, i) => { if (i) right.addSpacer(5); row(right, r).url = dayUrl(r.d); });
     right.addSpacer();
     stale(w, data, now);
     return w;
   }
 
-  // large
-  header(w, p, k, false);
-  w.addSpacer(10);
-  hero(w, p, 44, 'full');
-  w.addSpacer(14);
-  txt(w, 'Coming days', F.bold(13), MUTED);
+  // large: you (photo and name) and today's duty on the left, the date big on the right, then the coming days.
+  // Tapping the day or any coming day opens that day in Scriptable with the full team.
+  const top = w.addStack(); top.centerAlignContent();
+  if (PHOTO && !/^__/.test(PHOTO)) { avatar(top, 34); top.addSpacer(9); }
+  const who = top.addStack(); who.layoutVertically();
+  txt(who, myName(data) || 'My Job', F.bold(15), INK, { scale: 0.7 });
+  const hd = who.addStack(); hd.centerAlignContent();
+  symbol(hd, k.s, 11, k.c); hd.addSpacer(4); txt(hd, p.head, F.bold(12), k.c);
+  top.addSpacer();
   w.addSpacer(8);
+  const mid = w.addStack();
+  mid.url = dayUrl(x.d);
+  const left = mid.addStack(); left.layoutVertically();
+  hero(left, p, 42, 'short');
+  mid.addSpacer();
+  const cal = mid.addStack(); cal.layoutVertically(); cal.size = new Size(92, 0);
+  const dt = toDate(x.d);
+  const c1 = txt(cal, dt.toLocaleDateString('en-GB', { weekday: 'long' }), F.bold(13), k.c, { scale: 0.7 }); c1.rightAlignText();
+  const c2 = txt(cal, String(dt.getDate()), F.hero(58), INK, { scale: 0.6 }); c2.rightAlignText();
+  const c3 = txt(cal, dt.toLocaleDateString('en-GB', { month: 'long' }), F.semi(13), MUTED, { scale: 0.7 }); c3.rightAlignText();
+  w.addSpacer(12);
+  txt(w, 'Coming days', F.bold(13), MUTED);
+  w.addSpacer(7);
   // the rows share out the space that is left, so the widget is filled top to bottom
-  const list = p.rest.slice(0, x.team ? 6 : 7), spread = list.length >= 5;
-  list.forEach((r, i) => { if (i) { if (spread) w.addSpacer(); else w.addSpacer(6); } bandRow(w, r); });
+  const list = p.rest.slice(0, x.team ? 5 : 6), spread = list.length >= 4;
+  list.forEach((r, i) => { if (i) { if (spread) w.addSpacer(); else w.addSpacer(6); } bandRow(w, r).url = dayUrl(r.d); });
   if (!spread) w.addSpacer();
   stale(w, data, now);
   return w;
 }
 
-const widget = await build();
-if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
-else await widget.presentMedium();
+// ---- the day in full, when a day on the widget is tapped ----
+async function showDay(ds) {
+  const data = await load();
+  const x = data && data.days && data.days.find(d => d.d === ds);
+  const t = new UITable();
+  t.showSeparators = true;
+  const head = new UITableRow(); head.height = 92; head.isHeader = true;
+  const hc = head.addText(x ? shortLabel(x) : 'No duty', toDate(ds).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
+  hc.titleFont = Font.heavyRoundedSystemFont(34); hc.subtitleFont = Font.semiboldRoundedSystemFont(15);
+  if (x) hc.titleColor = kindOf(x).c;
+  t.addRow(head);
+  const line = (a, b) => { const r = new UITableRow(); r.height = 52; const c = r.addText(a, b); c.titleFont = Font.semiboldRoundedSystemFont(16); c.subtitleFont = Font.regularRoundedSystemFont(13); c.subtitleColor = Color.gray(); t.addRow(r); };
+  if (!x) line('Not in the widget', 'Open My Job to see this day.');
+  else {
+    const kl = kindLine(x);
+    if (kl && kl !== x.label) line(kl, x.jobs && x.jobs !== kl ? x.jobs : '');
+    if (x.in) line('Sign in ' + x.in + ' · sign out ' + x.out + (x.next ? ' next day' : ''), '');
+    const team = (x.tf || '').split(';').filter(Boolean).map(v => v.split('|'));
+    const sec = new UITableRow(); sec.isHeader = true; sec.height = 40;
+    const sc = sec.addText(team.length ? 'Working with you' : (x.in ? 'Working with you' : '')); sc.titleFont = Font.boldRoundedSystemFont(14); sc.titleColor = Color.gray();
+    if (x.in || team.length) t.addRow(sec);
+    if (team.length) team.forEach(([n, title]) => line(n, title || ''));
+    else if (x.team) x.team.split(/,\s*/).forEach(n => line(n, ''));
+    else if (x.in) line('No one else listed', '');
+  }
+  await t.present(false);
+}
+
+const tapped = args.queryParameters && args.queryParameters.day;
+if (tapped && config.runsInApp) await showDay(tapped);
+else {
+  const widget = await build();
+  if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
+  else await widget.presentLarge();
+}
 Script.complete();

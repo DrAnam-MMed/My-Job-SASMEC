@@ -1123,7 +1123,7 @@ function wDays(){const out=[];if(!st.me)return out;const t=new Date();
     const k=!du.code&&!du.spots.length&&!sh.rest&&sh.kind!=='off'?'Not on the roster':sh.rest?sh.rest.replace(/ · .*/,''):sh.kind==='oncall'?(sh.passive?'Passive call':'On-call'):sh.kind==='off'?'Off / leave':sh.kind==='pm'?'PM shift':'Normal shift';
     const team=[];if(!sh.rest)du.spots.forEach(sp=>{const c=(R.detail[dd]||[]).find(c=>c.where===sp.where&&c.names.includes(mx));(sp.peri||sp.solo?sp.with||[]:c?c.names:[]).forEach(n=>{if(n!==st.me&&n!==mx&&!team.includes(n))team.push(n)})});
     out.push({d:wDate(x.getFullYear(),x.getMonth()+1,dd),label:du.label||'',kind:k,in:sh.in||'',out:sh.out||'',next:sh.next?1:0,
-      jobs:sh.rest?'':[...new Set(du.spots.map(whereTxt))].join(', '),team:team.map(n=>{const p=who(n);return p.name?short(p.name):n}).join(', ')})}
+      jobs:sh.rest?'':[...new Set(du.spots.map(whereTxt))].join(', '),team:team.map(n=>{const p=who(n);return p.name?short(p.name):n}).join(', '),tf:team.map(n=>{const p=who(n);return(p.name||n)+'|'+(p.title||'')}).join(';')})}
   return out}
 // the calendar feed: one event per shift (sign in to sign out), and an all-day event for leave, post-call and public holidays
 function wFeed(){const ev=[];if(!st.me)return ev;const today=todayIso().slice(0,10),from=new Date(Date.now()-14*864e5);const fromIso=wDate(from.getFullYear(),from.getMonth()+1,from.getDate());
@@ -1140,7 +1140,7 @@ function wIcs(){return Core.ics(wFeed(),st.me||'me').replace('X-WR-CALNAME:My Jo
 const wLink=()=>PUSH.url&&st.wkey?PUSH.url+'/cal/'+st.wkey+'.ics':'';
 function wSoon(){if(!st.wkey)return;clearTimeout(W.timer);W.timer=setTimeout(()=>wSync(false),1800)}
 async function wSync(force){if(!st.wkey)return;try{if(!(await pushPrep())&&!PUSH.url)throw new Error('no server');
-    const body=JSON.stringify({key:st.wkey,me:st.me||'',days:wDays(),ics:wIcs()});const sig=String(body.length)+':'+[...body.replace(/DTSTAMP:\w+/g,'')].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
+    const body=JSON.stringify({key:st.wkey,me:st.me?(who(st.me).name||st.me):'',days:wDays(),ics:wIcs()});const sig=String(body.length)+':'+[...body.replace(/DTSTAMP:\w+/g,'')].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
     if(!force&&localStorage.getItem('sasmec.wSig')===sig)return wUI();
     const r=await fetch(PUSH.url+'/widget',{method:'POST',headers:{'Content-Type':'application/json'},body});const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error(j.error||'HTTP '+r.status);localStorage.setItem('sasmec.wSig',sig);st.wat=Date.now();local(true);wUI()}

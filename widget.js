@@ -3,6 +3,7 @@
 // It shows today's duty (or tomorrow's once today's shift is over) and the next days.
 // Follows the phone's light or dark mode. Each kind of duty has its own colour and symbol.
 const DATA_URL = '__DATA_URL__';
+const PHOTO = '__PHOTO__'; // your profile picture (JPEG, base64), put here by the app; it never leaves the phone
 
 const fm = FileManager.local();
 const cacheFile = fm.joinPath(fm.documentsDirectory(), 'myjob-sasmec-widget.json');
@@ -103,6 +104,19 @@ function symbol(stack, name, size, color) {
   return img;
 }
 
+// your round profile picture, if the app put one in
+let avatarImg;
+function avatar(stack, size) {
+  if (!PHOTO || /^__/.test(PHOTO)) return;
+  try { avatarImg = avatarImg || Image.fromData(Data.fromBase64String(PHOTO)); } catch (e) { return; }
+  if (!avatarImg) return;
+  const img = stack.addImage(avatarImg);
+  img.imageSize = new Size(size, size);
+  img.cornerRadius = size / 2;
+}
+// "Dr Aisyah Rahman, Dr Hafiz Omar" -> "Aisyah, Hafiz" where space is short
+const firstNames = t => String(t || '').split(/,\s*/).map(n => n.replace(/^(Dr|Prof|Assoc Prof|Dato|Datuk)\.?\s+/i, '').split(/\s+/)[0]).filter(Boolean).join(', ');
+
 // top line: symbol + "Today" in the duty colour, the date on the right
 function header(stack, p, k, compact) {
   const h = stack.addStack();
@@ -112,10 +126,11 @@ function header(stack, p, k, compact) {
   txt(h, p.head, F.bold(compact ? 13 : 14), k.c);
   h.addSpacer();
   txt(h, compact ? toDate(p.x.d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : dateLine(p.x.d), F.semi(compact ? 13 : 14), MUTED);
+  if (PHOTO && !/^__/.test(PHOTO)) { h.addSpacer(6); avatar(h, compact ? 20 : 26); }
 }
 
 // the big duty: label, what it is, and the time pill
-function hero(stack, p, size) {
+function hero(stack, p, size, team) {
   const x = p.x, k = kindOf(x);
   txt(stack, shortLabel(x), F.hero(size), INK, { scale: 0.5 });
   const kl = kindLine(x);
@@ -129,6 +144,13 @@ function hero(stack, p, size) {
     pill.centerAlignContent();
     txt(pill, x.in + ' – ' + x.out, F.bold(14), Color.white(), { scale: 0.7 });
     if (x.next) { pill.addSpacer(4); txt(pill, '+1', F.bold(11), new Color('#FFFFFF', 0.8)); }
+  }
+  // who you work with today
+  if (team && x.team) {
+    stack.addSpacer(6);
+    const t = stack.addStack(); t.centerAlignContent();
+    symbol(t, 'person.2.fill', 10, MUTED); t.addSpacer(4);
+    txt(t, team === 'full' ? x.team : firstNames(x.team), F.med(12), MUTED, { scale: 0.7 });
   }
 }
 
@@ -163,8 +185,8 @@ function bandRow(stack, x) {
   symbol(r, k.s, 11, k.c);
   r.addSpacer(7);
   txt(r, shortLabel(x), F.bold(14), INK, { scale: 0.7 });
-  const kl = kindLine(x);
-  if (kl && kl !== x.label && kl.indexOf(x.label + ' ') !== 0) { r.addSpacer(6); txt(r, kl, F.med(12), MUTED, { scale: 0.7 }); }
+  const kl = x.team ? firstNames(x.team) : kindLine(x);
+  if (kl && kl !== x.label && kl.indexOf(x.label + ' ') !== 0) { r.addSpacer(6); txt(r, kl, F.med(12), MUTED, { scale: 0.6 }); }
   r.addSpacer();
   if (x.in) txt(r, x.in + '–' + x.out + (x.next ? ' +1' : ''), F.semi(12), MUTED);
 }
@@ -224,7 +246,7 @@ async function build() {
   if (fam === 'small') {
     header(w, p, k, true);
     w.addSpacer();
-    hero(w, p, 38);
+    hero(w, p, x.team ? 32 : 38, 'short');
     if (!x.in && nx) { w.addSpacer(6); txt(w, wk(nx.d) + ' · ' + shortLabel(nx) + (nx.in ? ' ' + nx.in : ''), F.semi(12), MUTED); }
     stale(w, data, now);
     return w;
@@ -235,7 +257,7 @@ async function build() {
     const left = main.addStack(); left.layoutVertically(); left.size = new Size(138, 0);
     header(left, p, k, true);
     left.addSpacer();
-    hero(left, p, 36);
+    hero(left, p, x.team ? 30 : 36, 'short');
     main.addSpacer(14);
     const line = main.addStack(); line.size = new Size(1, 0); line.backgroundColor = RULE;
     main.addSpacer(14);
@@ -251,8 +273,7 @@ async function build() {
   // large
   header(w, p, k, false);
   w.addSpacer(10);
-  hero(w, p, 44);
-  if (x.team) { w.addSpacer(8); txt(w, 'With ' + x.team, F.med(13), MUTED, { lines: 2 }); }
+  hero(w, p, 44, 'full');
   w.addSpacer(14);
   txt(w, 'Coming days', F.bold(13), MUTED);
   w.addSpacer(8);

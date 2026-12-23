@@ -255,7 +255,7 @@ textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:12px;border:
       <b>3. iPhone:</b> touch and hold the Home Screen or Lock Screen, tap <b>Edit → Add Widget → Calendar → Up Next</b>.<br>
       Android or Google Calendar: open Google Calendar on a computer, <b>Other calendars → + → From URL</b>, and paste the link.</p></details>
     <h3 class="sub3">Roster widget for iPhone</h3>
-    <p class="hint">A widget made for this app: today's duty with sign in and out times, who you work with, and the next days. It uses the free app <b>Scriptable</b>.</p>
+    <p class="hint">A widget made for this app: today's duty with sign in and out times, who you work with, and the next days. It uses the free app <b>Scriptable</b>. Your profile picture is put inside the widget script itself, so it stays on your phone. If you change your photo, copy the script again.</p>
     <div class="row" style="margin-top:10px"><a class="btn" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Get Scriptable</a><button class="btn pri" id="wCopy">Copy widget script</button></div>
     <details class="rmv"><summary>How to set it up</summary>
       <p class="hint"><b>1.</b> Install <b>Scriptable</b> from the App Store and open it once.<br>
@@ -1108,7 +1108,7 @@ $('avaDel').onclick=()=>{try{localStorage.removeItem('sasmec.photo')}catch(e){}$
 $('avaFile').addEventListener('change',()=>{const f=$('avaFile').files[0];$('avaFile').value='';if(!f)return;const url=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{const n=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=256;
     c.getContext('2d').drawImage(im,(im.naturalWidth-n)/2,(im.naturalHeight-n)/2,n,n,0,0,256,256);URL.revokeObjectURL(url);
-    try{localStorage.setItem('sasmec.photo',c.toDataURL('image/jpeg',0.85))}catch(e){}avaShow()};
+    try{localStorage.setItem('sasmec.photo',c.toDataURL('image/jpeg',0.85))}catch(e){}avaShow();if(st.wkey)wPhoto()};
   im.onerror=()=>URL.revokeObjectURL(url);im.src=url});
 avaShow();
 
@@ -1148,8 +1148,12 @@ async function wSync(force){if(!st.wkey)return;try{if(!(await pushPrep())&&!PUSH
 function wUI(msg){const on=!!st.wkey;$('wOn').checked=on;$('wUI').hidden=!on;
   if(on&&PUSH.url){$('wCal').href=wLink().replace(/^https:/,'webcal:')}
   $('wMsg').innerHTML=msg!==undefined?msg:on?(st.wat?'<span class="ok">On.</span> Last sent '+esc(when(st.wat))+'.':'Turning on…'):'';
+  if(on)wPhoto();
   if(on&&!W.script)fetch('widget.js',{cache:'no-cache'}).then(r=>r.ok?r.text():null).then(t=>{if(t)W.script=t}).catch(()=>{})}
-function wScript(){return(W.script||'').replace('__DATA_URL__',PUSH.url+'/w/'+st.wkey)}
+// the profile picture goes inside the copied script (shrunk to 120 px), so it stays on the phone and never reaches the server
+function wPhoto(){let u=null;try{u=localStorage.getItem('sasmec.photo')}catch(e){}if(!u){W.photo='';return}if(W.photoSrc===u)return;W.photoSrc=u;W.photo=u.split(',')[1]||'';
+  const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=120;c.getContext('2d').drawImage(im,0,0,120,120);W.photo=c.toDataURL('image/jpeg',0.8).split(',')[1]}catch(e){}};im.src=u}
+function wScript(){wPhoto();return(W.script||'').replace('__DATA_URL__',PUSH.url+'/w/'+st.wkey).replace('__PHOTO__',()=>W.photo||'')}
 async function wCopy(text,btn){try{await navigator.clipboard.writeText(text);const t=btn.textContent;btn.textContent='Copied';setTimeout(()=>{btn.textContent=t},1800)}catch(e){wUI('<span class="err">Could not copy. Try again.</span>')}}
 $('wOn').addEventListener('change',async e=>{const box=e.target;box.disabled=true;
   try{if(!box.checked){const k=st.wkey;st.wkey='';st.wat=0;localStorage.removeItem('sasmec.wSig');save();

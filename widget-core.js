@@ -181,7 +181,7 @@ function bandRow(stack, x) {
   const r = stack.addStack();
   r.backgroundColor = BAND;
   r.cornerRadius = 10;
-  r.setPadding(5, 10, 5, 10);
+  r.setPadding(4, 10, 4, 10);
   r.centerAlignContent();
   const d = r.addStack(); d.size = new Size(32, 0);
   txt(d, wk(x.d), F.semi(12), MUTED);
@@ -280,14 +280,14 @@ async function build() {
   // Tapping the day or any coming day opens that day in Scriptable with the full team.
   // you: photo, full name, and whose duty is shown (Today / Tomorrow)
   const me = w.addStack(); me.centerAlignContent();
-  if (PHOTO && !/^__/.test(PHOTO)) { avatar(me, 56); me.addSpacer(10); }
+  if (PHOTO && !/^__/.test(PHOTO)) { avatar(me, 48); me.addSpacer(10); }
   const who = me.addStack(); who.layoutVertically();
   txt(who, myName(data) || 'My Job', F.bold(16), INK, { lines: 2, scale: 0.6 });
   who.addSpacer(2);
   const hd = who.addStack(); hd.centerAlignContent();
   symbol(hd, k.s, 12, k.c); hd.addSpacer(4); txt(hd, p.head, F.bold(14), k.c);
   me.addSpacer();
-  w.addSpacer(8);
+  w.addSpacer(6);
   // the duty on the left, today's date big on the right (the duty can be tomorrow's, and says so above)
   const top = w.addStack();
   top.topAlignContent();
@@ -297,14 +297,15 @@ async function build() {
   top.addSpacer();
   const cal = top.addStack(); cal.layoutVertically(); cal.size = new Size(112, 0);
   const rightLine = (t2, font, color) => { const r = cal.addStack(); r.addSpacer(); txt(r, t2, font, color, { scale: 0.6 }); };
-  rightLine(now.toLocaleDateString('en-GB', { weekday: 'long' }), F.bold(15), KINDS.work.c);
-  rightLine(String(now.getDate()), F.hero(72), INK);
-  rightLine(now.toLocaleDateString('en-GB', { month: 'long' }), F.bold(15), MUTED);
-  w.addSpacer(12);
+  rightLine(now.toLocaleDateString('en-GB', { weekday: 'long' }), F.bold(14), KINDS.work.c);
+  rightLine(String(now.getDate()), F.hero(60), INK);
+  rightLine(now.toLocaleDateString('en-GB', { month: 'long' }), F.bold(14), MUTED);
+  w.addSpacer(8);
   txt(w, 'Coming days', F.bold(13), MUTED);
   w.addSpacer(7);
   // the rows share out the space that is left, so the widget is filled top to bottom
-  const list = p.rest.slice(0, x.in ? (x.team ? 4 : 5) : 6), spread = list.length >= 4;
+  // sized so the widget keeps its top and bottom margins on every iPhone
+  const list = p.rest.slice(0, x.in && x.team ? 4 : 5), spread = list.length >= 4;
   list.forEach((r, i) => { if (i) { if (spread) w.addSpacer(); else w.addSpacer(6); } bandRow(w, r).url = dayUrl(r.d); });
   if (!spread) w.addSpacer();
   stale(w, data, now);

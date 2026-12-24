@@ -279,29 +279,30 @@ async function build() {
 
   // large: you (photo and name) and today's duty on the left, the date big on the right, then the coming days.
   // Tapping the day or any coming day opens that day in Scriptable with the full team.
-  const top = w.addStack(); top.centerAlignContent();
-  if (PHOTO && !/^__/.test(PHOTO)) { avatar(top, 34); top.addSpacer(9); }
-  const who = top.addStack(); who.layoutVertically();
-  txt(who, myName(data) || 'My Job', F.bold(15), INK, { scale: 0.7 });
+  const top = w.addStack();
+  top.url = dayUrl(x.d);
+  const left = top.addStack(); left.layoutVertically();
+  const me = left.addStack(); me.centerAlignContent();
+  if (PHOTO && !/^__/.test(PHOTO)) { avatar(me, 56); me.addSpacer(10); }
+  const who = me.addStack(); who.layoutVertically();
+  txt(who, myName(data) || 'My Job', F.bold(17), INK, { scale: 0.6 });
+  who.addSpacer(2);
   const hd = who.addStack(); hd.centerAlignContent();
-  symbol(hd, k.s, 11, k.c); hd.addSpacer(4); txt(hd, p.head, F.bold(12), k.c);
-  top.addSpacer();
-  w.addSpacer(8);
-  const mid = w.addStack();
-  mid.url = dayUrl(x.d);
-  const left = mid.addStack(); left.layoutVertically();
+  symbol(hd, k.s, 12, k.c); hd.addSpacer(4); txt(hd, p.head, F.bold(14), k.c);
+  left.addSpacer(10);
   hero(left, p, 42, 'short');
-  mid.addSpacer();
-  const cal = mid.addStack(); cal.layoutVertically(); cal.size = new Size(92, 0);
+  top.addSpacer(8);
+  // the date, big, on the right next to your photo and today's duty
+  const cal = top.addStack(); cal.layoutVertically(); cal.size = new Size(112, 0);
   const dt = toDate(x.d);
-  const c1 = txt(cal, dt.toLocaleDateString('en-GB', { weekday: 'long' }), F.bold(13), k.c, { scale: 0.7 }); c1.rightAlignText();
-  const c2 = txt(cal, String(dt.getDate()), F.hero(58), INK, { scale: 0.6 }); c2.rightAlignText();
-  const c3 = txt(cal, dt.toLocaleDateString('en-GB', { month: 'long' }), F.semi(13), MUTED, { scale: 0.7 }); c3.rightAlignText();
+  const c1 = txt(cal, dt.toLocaleDateString('en-GB', { weekday: 'long' }), F.bold(16), k.c, { scale: 0.6 }); c1.rightAlignText();
+  const c2 = txt(cal, String(dt.getDate()), F.hero(84), INK, { scale: 0.6 }); c2.rightAlignText();
+  const c3 = txt(cal, dt.toLocaleDateString('en-GB', { month: 'long' }), F.bold(16), MUTED, { scale: 0.6 }); c3.rightAlignText();
   w.addSpacer(12);
   txt(w, 'Coming days', F.bold(13), MUTED);
   w.addSpacer(7);
   // the rows share out the space that is left, so the widget is filled top to bottom
-  const list = p.rest.slice(0, x.team ? 5 : 6), spread = list.length >= 4;
+  const list = p.rest.slice(0, x.in ? (x.team ? 4 : 5) : 6), spread = list.length >= 4;
   list.forEach((r, i) => { if (i) { if (spread) w.addSpacer(); else w.addSpacer(6); } bandRow(w, r).url = dayUrl(r.d); });
   if (!spread) w.addSpacer();
   stale(w, data, now);

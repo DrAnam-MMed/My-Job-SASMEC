@@ -117,7 +117,7 @@ function avatar(stack, size) {
 // a link that opens this script on one day (Scriptable runs it with ?day=...)
 const dayUrl = ds => 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?day=' + ds;
 // your own name, sent by the app: "Dr First Second"
-const myName = data => { const n = String((data && data.me) || '').trim(); if (!n || /^[A-Z]{2,3}$/.test(n)) return n; const w = n.replace(/^(dr|prof|assoc\.? prof|dato['’]?|datuk)\.?\s+/i, '').split(/\s+/).filter(x => !/^(bin|binti)$/i.test(x)); return 'Dr ' + w.slice(0, 2).join(' '); };
+const myName = data => String((data && data.me) || '').replace(/\s+/g, ' ').trim(); // your full name, as the app has it
 // "Dr Aisyah Rahman, Dr Hafiz Omar" -> "Aisyah, Hafiz" where space is short
 const firstNames = t => String(t || '').split(/,\s*/).map(n => n.replace(/^(Dr|Prof|Assoc Prof|Dato|Datuk)\.?\s+/i, '').split(/\s+/)[0]).filter(Boolean).join(', ');
 
@@ -279,25 +279,28 @@ async function build() {
 
   // large: you (photo and name) and today's duty on the left, the date big on the right, then the coming days.
   // Tapping the day or any coming day opens that day in Scriptable with the full team.
-  const top = w.addStack();
-  top.url = dayUrl(x.d);
-  const left = top.addStack(); left.layoutVertically();
-  const me = left.addStack(); me.centerAlignContent();
+  // you: photo, full name, and whose duty is shown (Today / Tomorrow)
+  const me = w.addStack(); me.centerAlignContent();
   if (PHOTO && !/^__/.test(PHOTO)) { avatar(me, 56); me.addSpacer(10); }
   const who = me.addStack(); who.layoutVertically();
-  txt(who, myName(data) || 'My Job', F.bold(17), INK, { scale: 0.6 });
+  txt(who, myName(data) || 'My Job', F.bold(16), INK, { lines: 2, scale: 0.6 });
   who.addSpacer(2);
   const hd = who.addStack(); hd.centerAlignContent();
   symbol(hd, k.s, 12, k.c); hd.addSpacer(4); txt(hd, p.head, F.bold(14), k.c);
-  left.addSpacer(10);
+  me.addSpacer();
+  w.addSpacer(8);
+  // the duty on the left, today's date big on the right (the duty can be tomorrow's, and says so above)
+  const top = w.addStack();
+  top.topAlignContent();
+  top.url = dayUrl(x.d);
+  const left = top.addStack(); left.layoutVertically();
   hero(left, p, 42, 'short');
-  top.addSpacer(8);
-  // the date, big, on the right next to your photo and today's duty
+  top.addSpacer();
   const cal = top.addStack(); cal.layoutVertically(); cal.size = new Size(112, 0);
-  const dt = toDate(x.d);
-  const c1 = txt(cal, dt.toLocaleDateString('en-GB', { weekday: 'long' }), F.bold(16), k.c, { scale: 0.6 }); c1.rightAlignText();
-  const c2 = txt(cal, String(dt.getDate()), F.hero(84), INK, { scale: 0.6 }); c2.rightAlignText();
-  const c3 = txt(cal, dt.toLocaleDateString('en-GB', { month: 'long' }), F.bold(16), MUTED, { scale: 0.6 }); c3.rightAlignText();
+  const rightLine = (t2, font, color) => { const r = cal.addStack(); r.addSpacer(); txt(r, t2, font, color, { scale: 0.6 }); };
+  rightLine(now.toLocaleDateString('en-GB', { weekday: 'long' }), F.bold(15), KINDS.work.c);
+  rightLine(String(now.getDate()), F.hero(72), INK);
+  rightLine(now.toLocaleDateString('en-GB', { month: 'long' }), F.bold(15), MUTED);
   w.addSpacer(12);
   txt(w, 'Coming days', F.bold(13), MUTED);
   w.addSpacer(7);
